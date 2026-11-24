@@ -33,6 +33,12 @@ MarkdownEditor-app/_video_lowrunner/*.log
 # ── 安装包备份（Release 资产，不入库）──────────
 _release_assets/
 
+# ── 构建期预编译二进制（make_prebuilt_exes 每轮 csc 重编译，随安装包分发）──
+# 源码是 MarkdownEditor.cs / UninstallMDEditor.cs，构建时现场生成；
+# 入库只会存下一份永远追不上版本的旧产物。
+MarkdownEditor-app/MarkdownEditor.exe
+MarkdownEditor-app/UninstallMDEditor.exe
+
 # ── 英文界面取证截图（审计脚本可重跑，产物不入库）──
 MarkdownEditor-app/_shots_i18n/
 
