@@ -1,0 +1,152 @@
+{
+ "adapter": "MDE-Qwen3-4B-lora-v17",
+ "label": "v17base",
+ "ood": {
+  "n": 40,
+  "pass": 23,
+  "pass_rate": 0.575,
+  "by_group": {
+   "edge": {
+    "pass": 3,
+    "total": 4,
+    "rate": 0.75
+   },
+   "lowrunner": {
+    "pass": 0,
+    "total": 4,
+    "rate": 0.0
+   },
+   "manual": {
+    "pass": 11,
+    "total": 12,
+    "rate": 0.9167
+   },
+   "user": {
+    "pass": 3,
+    "total": 10,
+    "rate": 0.3
+   },
+   "real": {
+    "pass": 6,
+    "total": 10,
+    "rate": 0.6
+   }
+  },
+  "by_kind": {
+   "A": {
+    "pass": 19,
+    "total": 25,
+    "rate": 0.76
+   },
+   "Q": {
+    "pass": 4,
+    "total": 6,
+    "rate": 0.6667
+   },
+   "Z": {
+    "pass": 0,
+    "total": 9,
+    "rate": 0.0
+   }
+  },
+  "failures": [
+   {
+    "id": "OOD01",
+    "group": "user",
+    "reason": "Q 字面锚缺失: ['行内', '列表', '块级', '数据点', '执行点', '@@ MDE_', '@@ MDE from']"
+   },
+   {
+    "id": "OOD02",
+    "group": "user",
+    "reason": "Q 字面锚缺失: ['行内', '块级', '数据点', '执行点']"
+   },
+   {
+    "id": "OOD03",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['人^{你好}']"
+   },
+   {
+    "id": "OOD04",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['人^{你好}']"
+   },
+   {
+    "id": "OOD05",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['人^{你好}']"
+   },
+   {
+    "id": "OOD07",
+    "group": "user",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD10",
+    "group": "user",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD19",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D215', 'msg': 'font 参数非法：{...} 须为 {\"字体名\" 对齐 字号}，字号 6–72pt，对齐 l/c/r/j', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD26",
+    "group": "real",
+    "reason": "expect 未命中: marks=[] literal=['++']"
+   },
+   {
+    "id": "OOD29",
+    "group": "real",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD30",
+    "group": "real",
+    "reason": "缺执行点行（@@ MDE from 条目 import 函数 is 池）"
+   },
+   {
+    "id": "OOD31",
+    "group": "real",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD33",
+    "group": "lowrunner",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD34",
+    "group": "lowrunner",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD35",
+    "group": "lowrunner",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD36",
+    "group": "lowrunner",
+    "reason": "缺执行点行（@@ MDE from 条目 import 函数 is 池）"
+   },
+   {
+    "id": "OOD38",
+    "group": "edge",
+    "reason": "expect 未命中: marks=[] literal=['**']"
+   }
+  ]
+ },
+ "gates": {
+  "ood总体≥60%": false,
+  "用户原话≥60%": false,
+  "缺参产物≥50%": false,
+  "语法清单题必过": false
+ },
+ "thresholds": {
+  "all": 0.6,
+  "user": 0.6,
+  "z": 0.5
+ },
+ "verdict": "FAIL"
+}

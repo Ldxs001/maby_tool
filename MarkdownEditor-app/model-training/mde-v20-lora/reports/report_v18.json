@@ -1,0 +1,179 @@
+{
+ "adapter": "MDE-Qwen3-4B-lora-v18",
+ "label": "v18_tuned",
+ "regression": {
+  "bare_abq": {
+   "pass": 57,
+   "total": 58,
+   "pass_rate": 0.9828
+  },
+  "id_gen_abq": {
+   "pass": 54,
+   "total": 58,
+   "pass_rate": 0.931
+  },
+  "id_fix_abq": {
+   "pass": 55,
+   "total": 58,
+   "pass_rate": 0.9483
+  },
+  "id_fill_abq": {
+   "pass": 54,
+   "total": 58,
+   "pass_rate": 0.931
+  },
+  "bare_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "long_sys_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "bare_fix": {
+   "pass": 9,
+   "total": 10,
+   "pass_rate": 0.9
+  },
+  "id_fix_fix": {
+   "pass": 9,
+   "total": 10,
+   "pass_rate": 0.9
+  },
+  "bare_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "id_fill_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  }
+ },
+ "ood": {
+  "n": 40,
+  "pass": 28,
+  "pass_rate": 0.7,
+  "by_group": {
+   "edge": {
+    "pass": 2,
+    "total": 4,
+    "rate": 0.5
+   },
+   "lowrunner": {
+    "pass": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "manual": {
+    "pass": 9,
+    "total": 12,
+    "rate": 0.75
+   },
+   "user": {
+    "pass": 5,
+    "total": 10,
+    "rate": 0.5
+   },
+   "real": {
+    "pass": 8,
+    "total": 10,
+    "rate": 0.8
+   }
+  },
+  "by_kind": {
+   "A": {
+    "pass": 17,
+    "total": 25,
+    "rate": 0.68
+   },
+   "Q": {
+    "pass": 5,
+    "total": 6,
+    "rate": 0.8333
+   },
+   "Z": {
+    "pass": 6,
+    "total": 9,
+    "rate": 0.6667
+   }
+  },
+  "failures": [
+   {
+    "id": "OOD02",
+    "group": "user",
+    "reason": "Q 字面锚缺失: ['行内', '块级', '数据点', '执行点']"
+   },
+   {
+    "id": "OOD03",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['人^{你好}']"
+   },
+   {
+    "id": "OOD05",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['人^{你好}']"
+   },
+   {
+    "id": "OOD07",
+    "group": "user",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD10",
+    "group": "user",
+    "reason": "数据点既非键值对也非向量：'（长文本，已隐去）'"
+   },
+   {
+    "id": "OOD12",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D402', 'msg': '@@ begin 未生效：家族名／参数／嵌套位置有误（fill 分栏／full 独占页／page 页区／color 着色）', 'sev': 'err'}, {'code': 'D401'"
+   },
+   {
+    "id": "OOD19",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D215', 'msg': 'font 参数非法：{...} 须为 {\"字体名\" 对齐 字号}，字号 6–72pt，对齐 l/c/r/j', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD20",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D212', 'msg': 'color 未闭合：缺 @@ end color，内容照常渲染', 'sev': 'err'}, {'code': 'D401', 'msg': '孤 @@ end：前面没有打开的对应 b"
+   },
+   {
+    "id": "OOD26",
+    "group": "real",
+    "reason": "expect 未命中: marks=[] literal=['++']"
+   },
+   {
+    "id": "OOD30",
+    "group": "real",
+    "reason": "数据点既非键值对也非向量：'（长文本，已隐去）'"
+   },
+   {
+    "id": "OOD37",
+    "group": "edge",
+    "reason": "expect 未命中: marks=[] literal=['@@ begin color']"
+   },
+   {
+    "id": "OOD38",
+    "group": "edge",
+    "reason": "expect 未命中: marks=[] literal=['**']"
+   }
+  ]
+ },
+ "gates": {
+  "ood总体≥60%": true,
+  "用户原话≥60%": false,
+  "缺参产物≥50%": true,
+  "语法清单题必过": false
+ },
+ "thresholds": {
+  "all": 0.6,
+  "user": 0.6,
+  "z": 0.5
+ },
+ "verdict": "FAIL"
+}

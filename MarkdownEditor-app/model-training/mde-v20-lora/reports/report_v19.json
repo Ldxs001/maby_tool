@@ -1,0 +1,174 @@
+{
+ "adapter": "MDE-Qwen3-4B-lora-v19",
+ "label": "v19_tuned",
+ "regression": {
+  "bare_abq": {
+   "pass": 56,
+   "total": 58,
+   "pass_rate": 0.9655
+  },
+  "id_gen_abq": {
+   "pass": 54,
+   "total": 58,
+   "pass_rate": 0.931
+  },
+  "id_fix_abq": {
+   "pass": 54,
+   "total": 58,
+   "pass_rate": 0.931
+  },
+  "id_fill_abq": {
+   "pass": 53,
+   "total": 58,
+   "pass_rate": 0.9138
+  },
+  "bare_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "long_sys_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "bare_fix": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "id_fix_fix": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "bare_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "id_fill_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  }
+ },
+ "ood": {
+  "n": 40,
+  "pass": 29,
+  "pass_rate": 0.725,
+  "by_group": {
+   "edge": {
+    "pass": 3,
+    "total": 4,
+    "rate": 0.75
+   },
+   "lowrunner": {
+    "pass": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "manual": {
+    "pass": 7,
+    "total": 12,
+    "rate": 0.5833
+   },
+   "user": {
+    "pass": 9,
+    "total": 10,
+    "rate": 0.9
+   },
+   "real": {
+    "pass": 6,
+    "total": 10,
+    "rate": 0.6
+   }
+  },
+  "by_kind": {
+   "A": {
+    "pass": 17,
+    "total": 25,
+    "rate": 0.68
+   },
+   "Q": {
+    "pass": 6,
+    "total": 6,
+    "rate": 1.0
+   },
+   "Z": {
+    "pass": 6,
+    "total": 9,
+    "rate": 0.6667
+   }
+  },
+  "failures": [
+   {
+    "id": "OOD10",
+    "group": "user",
+    "reason": "缺 ```text 围栏"
+   },
+   {
+    "id": "OOD11",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D202', 'msg': 'fill 参数不匹配：比例段数 1 ≠ 栏数 2', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD12",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D402', 'msg': '@@ begin 未生效：家族名／参数／嵌套位置有误（fill 分栏／full 独占页／page 页区／color 着色）', 'sev': 'err'}, {'code': 'D401'"
+   },
+   {
+    "id": "OOD13",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D403', 'msg': '@@ caption 未生效：其后必须紧跟表格（下一行表体、再下一行分隔行）', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD14",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D241', 'msg': '并写 begin 不成立：家族顺序须 page→full→font→color、同族不重复、参数合法', 'sev': 'err'}, {'code': 'D401', 'msg': '孤"
+   },
+   {
+    "id": "OOD19",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D215', 'msg': 'font 参数非法：{...} 须为 {\"字体名\" 对齐 字号}，字号 6–72pt，对齐 l/c/r/j', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD23",
+    "group": "real",
+    "reason": "诊断码 [{'code': 'D402', 'msg': '@@ begin 未生效：家族名／参数／嵌套位置有误（fill 分栏／full 独占页／page 页区／color 着色）', 'sev': 'err'}, {'code': 'D401'"
+   },
+   {
+    "id": "OOD24",
+    "group": "real",
+    "reason": "expect 未命中: marks=[] literal=['@@ color']"
+   },
+   {
+    "id": "OOD30",
+    "group": "real",
+    "reason": "池名不一致：数据点 '乙' vs 执行点 '数据点'"
+   },
+   {
+    "id": "OOD31",
+    "group": "real",
+    "reason": "text 块缺「返回值：」"
+   },
+   {
+    "id": "OOD38",
+    "group": "edge",
+    "reason": "expect 未命中: marks=[] literal=['**']"
+   }
+  ]
+ },
+ "gates": {
+  "ood总体≥60%": true,
+  "用户原话≥60%": true,
+  "缺参产物≥50%": true,
+  "语法清单题必过": true
+ },
+ "thresholds": {
+  "all": 0.6,
+  "user": 0.6,
+  "z": 0.5
+ },
+ "verdict": "PASS"
+}

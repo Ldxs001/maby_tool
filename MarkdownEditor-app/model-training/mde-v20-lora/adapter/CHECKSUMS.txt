@@ -1,0 +1,8 @@
+# sha256  文件大小(字节)  文件名
+2f9819a9241bcf5055680331c45ca40985fc485cd08e1a11b8c4590a5644c611  1332  adapter_config.json
+b27d034118bf20ae46882031262dd961aa35e0a0304ec7300dc3f7af1a16a434  132187888  adapter_model.safetensors
+51fa65c79bb57f058dc7ef8734884bd325fe9d45bb03a61bfef59785d3bc2da9  4256  chat_template.jinja
+303241a02836268a92ab562b1bc2146b4144ae8f5f50133dd655dab6cd7d4bcd  9774  tokenizer_config.json
+aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  11422654  tokenizer.json
+# 以下仅模型站提供（合并后量化的 GGUF，不在代码仓库）；与模型站 CHECKSUMS.txt 同值
+6abd45fd88ff3e638e0296e7a0c1bea2268d02762662fdc251ce030c88eeefa0  2497280640  MDE-Qwen3-4B-lora-v20-experimental-Q4_K_M.gguf

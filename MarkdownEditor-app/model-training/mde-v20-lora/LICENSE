@@ -1,0 +1,19 @@
+本目录（mde-v20-lora/）采用分文件许可，**不适用**所在仓库根部的 AGPL-3.0。
+
+一、adapter/ 目录（LoRA 权重、adapter_config.json、chat_template.jinja）
+    Apache License, Version 2.0
+    https://www.apache.org/licenses/LICENSE-2.0
+
+    该权重为 Qwen3-4B 的衍生作品，受上游 Apache-2.0 约束，声明见 NOTICE.md。
+
+二、reports/、samples/ 与本目录下的文档（README.md、SCOPE.md、本文件）
+    Creative Commons Attribution-ShareAlike 4.0 International
+    https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+三、署名
+    wUwproject
+
+四、说明
+    1. 允许商用、修改、再分发；修改后须保留本许可与 NOTICE 声明。
+    2. 上游基座 Qwen3-4B 的许可条款优先于本文件与之冲突的部分。
+    3. 训练数据、评估题册、生成与评估工具均不在本目录内，不随本许可授权。

@@ -1,0 +1,221 @@
+{
+ "adapter": "MDE-Qwen3-4B-lora-v20",
+ "label": "v20_tuned",
+ "regression": {
+  "bare_abq": {
+   "pass": 56,
+   "total": 58,
+   "pass_rate": 0.9655
+  },
+  "id_gen_abq": {
+   "pass": 53,
+   "total": 58,
+   "pass_rate": 0.9138
+  },
+  "id_fix_abq": {
+   "pass": 53,
+   "total": 58,
+   "pass_rate": 0.9138
+  },
+  "id_fill_abq": {
+   "pass": 53,
+   "total": 58,
+   "pass_rate": 0.9138
+  },
+  "bare_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "long_sys_c": {
+   "pass": 12,
+   "total": 12,
+   "pass_rate": 1.0
+  },
+  "bare_fix": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "id_fix_fix": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "bare_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  },
+  "id_fill_fill": {
+   "pass": 10,
+   "total": 10,
+   "pass_rate": 1.0
+  }
+ },
+ "ood": {
+  "n": 54,
+  "pass": 44,
+  "pass_rate": 0.8148,
+  "by_group": {
+   "edge": {
+    "pass": 3,
+    "total": 4,
+    "rate": 0.75
+   },
+   "lowrunner": {
+    "pass": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "manual": {
+    "pass": 16,
+    "total": 23,
+    "rate": 0.6957
+   },
+   "user": {
+    "pass": 11,
+    "total": 13,
+    "rate": 0.8462
+   },
+   "real": {
+    "pass": 10,
+    "total": 10,
+    "rate": 1.0
+   }
+  },
+  "by_kind": {
+   "A": {
+    "pass": 29,
+    "total": 35,
+    "rate": 0.8286
+   },
+   "Q": {
+    "pass": 7,
+    "total": 10,
+    "rate": 0.7
+   },
+   "Z": {
+    "pass": 8,
+    "total": 9,
+    "rate": 0.8889
+   }
+  },
+  "failures": [
+   {
+    "id": "OOD10",
+    "group": "user",
+    "reason": "缺数据点行（@@ MDE_池{…}）"
+   },
+   {
+    "id": "OOD11",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D202', 'msg': 'fill 参数不匹配：比例段数 1 ≠ 栏数 2', 'sev': 'err'}]"
+   },
+   {
+    "id": "OOD14",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D232', 'msg': 'page 参数非法：{...} 里须为 noll / 1 / i / I', 'sev': 'err'}, {'code': 'D401', 'msg': '孤 @@ end：前面没有打开"
+   },
+   {
+    "id": "OOD38",
+    "group": "edge",
+    "reason": "expect 未命中: marks=[] literal=['**']"
+   },
+   {
+    "id": "V20_01",
+    "group": "manual",
+    "reason": "诊断码 [{'code': 'D202', 'msg': 'fill 参数不匹配：比例段数 1 ≠ 栏数 2', 'sev': 'err'}]"
+   },
+   {
+    "id": "V20_04",
+    "group": "manual",
+    "reason": "expect 未命中: marks=[] literal=['begin']"
+   },
+   {
+    "id": "V20_07",
+    "group": "user",
+    "reason": "expect 未命中: marks=[] literal=['^{…}']"
+   },
+   {
+    "id": "V20_09",
+    "group": "manual",
+    "reason": "Q 锚缺失: ['反向约束']"
+   },
+   {
+    "id": "V20_10",
+    "group": "manual",
+    "reason": "Q 锚缺失: ['反向约束']"
+   },
+   {
+    "id": "V20_11",
+    "group": "manual",
+    "reason": "Q 锚缺失: ['反向约束']"
+   }
+  ]
+ },
+ "gates": {
+  "ood总体≥60%": true,
+  "用户原话≥60%": true,
+  "缺参产物≥50%": true,
+  "语法清单题必过": true
+ },
+ "thresholds": {
+  "all": 0.6,
+  "user": 0.6,
+  "z": 0.5
+ },
+ "verdict": "PASS",
+ "ood_base": {
+  "adapter": null,
+  "label": "v20_base",
+  "pass": 3,
+  "n": 54,
+  "pass_rate": 0.0556,
+  "by_group": {
+   "edge": {
+    "pass": 1,
+    "total": 4,
+    "rate": 0.25
+   },
+   "lowrunner": {
+    "pass": 0,
+    "total": 4,
+    "rate": 0.0
+   },
+   "manual": {
+    "pass": 2,
+    "total": 23,
+    "rate": 0.087
+   },
+   "user": {
+    "pass": 0,
+    "total": 13,
+    "rate": 0.0
+   },
+   "real": {
+    "pass": 0,
+    "total": 10,
+    "rate": 0.0
+   }
+  },
+  "by_kind": {
+   "A": {
+    "pass": 3,
+    "total": 35,
+    "rate": 0.0857
+   },
+   "Q": {
+    "pass": 0,
+    "total": 10,
+    "rate": 0.0
+   },
+   "Z": {
+    "pass": 0,
+    "total": 9,
+    "rate": 0.0
+   }
+  }
+ },
+ "ood_delta": 0.7592
+}
