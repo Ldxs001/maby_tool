@@ -180,7 +180,7 @@ check("E55 fill fig auto", ".markdown-body .fill-col figure.mde-fig{width:auto !
 check("E56 old fill auto gone", ".markdown-body .fill-col img{width:auto !important" not in html6)
 
 # --- Case 9: 导出 HTML 模板同口径（build_standalone_html） ---
-_out_html = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "_tmp_cap_export.html")
+_out_html = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "Temp", "_tmp_cap_export.html")
 _fig_body = ('<figure class="mde-fig" data-fig-side="t" data-fig-gap="0.5" '
              'data-fig-w="40" data-fig-mode="" style="--figw:40%;--figgap:0.5;">'
              '<img src="data:image/png;base64,iVBORw0KGgo=" alt="x">'

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
 # run-name: csvcalc
-# 数据形式：外部文件引用（v2.8：kv 里一个 .csv 路径，服务端已换成绝对路径）+ 形式4 键值对（参数）
+# 依据：形式4 键值对向量；kv 里一个 .csv 路径（服务端已换成绝对路径），同池键值对作参数
 # 数据点写法：@@ MDE_销售{表格 == MDEditor 使用指南.assets/示例销售数据.csv}
 # 数据点写法：@@ MDE__销售b{表格 == MDEditor 使用指南.assets/示例销售数据.csv, 运算 == *, 数 == 1.1}
 # 执行点写法：@@ MDE from csvcalc import table is 销售
@@ -10,6 +10,7 @@
 # 执行点写法：@@ MDE from csvcalc import cell is 销售e
 # 返回值：一律 Markdown 表格字符串（表头 + |---|---| + 数据行），预览区渲染成真表格；
 #         出错返回一句中文说明，不抛异常
+# 注意：kv 里没有 .csv 路径、或文件读不出来时返回中文说明，不返回空表格
 #
 # 读法：只用标准库 csv。编码依次试 utf-8-sig / gbk / utf-8（Excel 导出的中文 csv 常是 gbk）。
 # 找文件：先认「表格 / 文件 / 路径 / csv / file」这几个键，再认 kv 里第一个真实存在的 .csv；

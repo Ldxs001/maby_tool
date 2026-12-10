@@ -123,7 +123,9 @@ def prompt_tests():
     check("B11 半角逗号规则", "半角逗号 , 是向量分隔符" in p)
     check("B12 fail-closed 静默失效已写明",
           ("整个数据点按普通文字显示，不产生任何数据" in p) and ("静默" in p))
-    check("B13 跨行 body 归形式1", "body 跨行时一律当整段文字" in p)
+    check("B13 跨行 body：非表格归形式1、:2/:3 表格例外",
+          ("跨行 body＝形式1 整段文字" in p)
+          and (":2/:3 例外" in p) and ("空行分表" in p))
     check("B14 池名三种规则", all(k in p for k in ("@@ MDE_甲 只喂 is 甲", "@@ MDE__甲 是隐性的", "@@ MDE_ 是公共池")))
     check("B15 同池多行自动合并", "同一池名可以写多行数据点，自动合并" in p)
 
@@ -700,10 +702,45 @@ def replay_tests():
             httpd.shutdown()
 
 
+# ---------- T 试跑闸单测（v3.1.1：_lr_guess_fn / _lr_trial）----------
+def trial_tests():
+    import md_server as M
+    print("-- T 空数据试跑闸 --")
+    check("T1 guess_fn 命中 run",
+          M._lr_guess_fn("def run(data):\n    return 'x'") == "run")
+    check("T2 guess_fn 命中带缩进自定义名",
+          M._lr_guess_fn("import math\n\ndef stdev(data):\n    pass")
+          == "stdev")
+    check("T3 guess_fn 无入口返回空串",
+          M._lr_guess_fn("x = 1") == "")
+    good = ("def run(data):\n"
+            "    if not data.get('vals'):\n"
+            "        return '没有可统计的数据'\n"
+            "    return 'ok'\n")
+    t = M._lr_trial(good, "run")
+    check("T4 试跑正常代码 ok=True", t.get("ok") is True,
+          str(t.get("result", ""))[:40])
+    bad = "def run(data):\n    return 1 / 0\n"
+    t = M._lr_trial(bad, "run")
+    check("T5 试跑崩溃代码 ok=False", t.get("ok") is False,
+          str(t.get("error", ""))[:60])
+    t = M._lr_trial("x = 1", "")
+    check("T6 无入口函数报无法试跑",
+          (t.get("ok") is False) and ("无法试跑" in str(t.get("error", ""))))
+    syntax_err = "def run(data):\n    return (1\n"
+    t = M._lr_trial(syntax_err, "run")
+    check("T7 试跑语法错误 ok=False", t.get("ok") is False)
+    # 试跑临时文件不残留
+    leftover = [f for f in os.listdir(os.path.join(HERE, "runtime", "runs"))
+                if f.startswith("_llm_trial_")]
+    check("T8 试跑临时文件已清理", not leftover, str(leftover))
+
+
 parse_tests()
 prompt_tests()
 spec_vs_parser()
 specimen_runs()
+trial_tests()
 ui_tests()
 markup_tests()
 docx_markup_tests()

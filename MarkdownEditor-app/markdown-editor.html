@@ -10924,7 +10924,15 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
           else{ ubox.textContent=''; ubox.hidden=true; }
           lrSaveBtn();
           st.className='ok';
-          st.textContent='AI 已生成——人工查阅后再「保存入库」'
+          var msg;
+          if(j.trial&&j.trial.ok){
+            msg=j.retried?'AI 已生成（首稿试跑未过，已自动重写并通过试跑）':'AI 已生成（空数据试跑通过）';
+          }else if(j.trial){
+            msg='AI 已生成，空数据试跑未通过：'+(j.trial.error||'未知错误')+'——请人工查阅修正后保存';
+          }else{
+            msg='AI 已生成（未定位到入口函数，跳过试跑）';
+          }
+          st.textContent=msg+'——人工查阅后再「保存入库」'
             +(document.getElementById('lrName').value.trim()?'':'（AI 未给名字，请手动命名）');
         }else{
           st.className='err';

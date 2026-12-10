@@ -67,7 +67,7 @@ except Exception as _e:
 PORT = int(os.environ.get("MD_PORT") or 18766)  # MD_PORT：多实例/测试隔离用，默认不变
 HERE = os.path.dirname(os.path.abspath(__file__))
 EDITOR_HTML = os.path.join(HERE, "markdown-editor.html")
-MD_SERVER_VERSION = 156  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
+MD_SERVER_VERSION = 157  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（157：run-llm 空数据试跑闸——生成后真跑、报错反馈重写一轮、trial/retried 随响应返回，旧进程须被强杀重开；156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
 
 _APP_VERSION = ""       # 缓存：CHANGELOG.md 首个版本号（与 detect_version 同源）
 
@@ -1019,7 +1019,7 @@ data['marks'] 只有 global 执行点才有，见三-b。
 这六种形式被解释时必须知道的规则（决定 data 的真实形状）：
 - 半角逗号 , 是向量分隔符；全角 ， 与顿号 、 是普通字。
 - 表格行按 Markdown 写（每行以 | 起止）；:2 是二维、:3 是三维；坐标 (rxc) 为 1-based 起点，() 表示全表；表头下面的 |:-|:-| 是结构行，不计入坐标也不进数据。
-- 一个数据点的 body 只有一行时按上面语法解析；body 跨行时一律当整段文字（形式1）。
+- 跨行 body＝形式1 整段文字；:2/:3 例外：跨行写表格行，:3 空行分表，:2 空行分块即失效。
 - 语法不合规（直写与 (()) 混用、(( 未闭合、坐标越界、键值段缺 ==、:2 里放多张表）→ 整个数据点按普通文字显示，不产生任何数据。这种失效是静默的：代码只能通过"没收到数据"发现。
 - 池名：@@ MDE_甲 只喂 is 甲 的执行点；@@ MDE__甲 是隐性的（屏幕不显示，只供数据）；@@ MDE_ 是公共池。
 - 同一池名可以写多行数据点，自动合并进同一个 data。
@@ -1151,8 +1151,8 @@ def run(data):
 
 
 def _lr_valid_name(name):
-    """run 库条目名：字母/数字/下划线/连字符/点/中文（\w unicode 含中文）。
-    防路径穿越（拒绝 /\ .. 等）。"""
+    """run 库条目名：字母/数字/下划线/连字符/点/中文（\\w unicode 含中文）。
+    防路径穿越（拒绝 /\\ .. 等）。"""
     return bool(re.match(r"^[\w.-]+$", str(name or ""), re.U)) and ".." not in str(name)
 
 
@@ -1213,6 +1213,36 @@ def _lr_missing_from_error(err):
     module = m.group(1).split(".")[0]
     cmd, pkg = _lr_pip_cmd(module)
     return {"module": module, "pip_name": pkg, "cmd": cmd}
+
+
+def _lr_guess_fn(code):
+    """生成代码 → 入口函数名：第一个 def xxx(data)。空串＝没找到。"""
+    m = re.search(r"^\s*def\s+(\w+)\s*\(\s*data\s*\)", str(code or ""), re.M)
+    return m.group(1) if m else ""
+
+
+def _lr_trial(code_text, fn):
+    """空数据试跑（v3.1.1 AI 生成后置闸第一层）：生成代码落临时文件，
+    按 run 契约子进程空跑一遍。ok 只代表"能导入、能调用、不崩"——
+    业务对错仍由人工查阅把关。临时文件名带线程号防并发互踩，finally 必删。"""
+    if not _lr_valid_name(fn):
+        return {"ok": False, "error": "未找到 def xxx(data) 入口函数，无法试跑"}
+    tname = "_llm_trial_%d" % threading.get_ident()
+    tpath = os.path.join(RUNS_DIR, tname + ".py")
+    try:
+        with open(tpath, "w", encoding="utf-8") as f:
+            f.write(str(code_text or ""))
+        r = _lr_run(tname, fn, {"kv": {}, "vals": [], "raw": [], "marks": []})
+    finally:
+        try:
+            os.remove(tpath)
+        except OSError:
+            pass
+    if r.get("ok"):
+        res = r.get("result", "")
+        return {"ok": True,
+                "result": (res if isinstance(res, str) else str(res))[:200]}
+    return {"ok": False, "error": str(r.get("error", ""))[:300]}
 
 
 def _lr_check_deps(code):
@@ -3185,8 +3215,38 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 r = client.chat([{"role": "system", "content": sys_msg},
                                  {"role": "user", "content": prompt}])
                 code, name, usage = _lr_parse_llm_output(r)
+                # 空数据试跑闸（v3.1.1）：生成后按 run 契约空跑一遍；
+                # 崩了把报错喂回模型重写一次（最多 1 轮），再崩则保留原稿
+                # 并把试跑结论随响应返回——前端明示，人工查阅仍是最后闸门。
+                trial = None
+                retried = False
+                fn = _lr_guess_fn(code)
+                if fn:
+                    trial = _lr_trial(code, fn)
+                    if not trial["ok"]:
+                        fix = (
+                            "你上一版代码空数据试跑未通过，请修复后重新输出"
+                            "完整两段（```python 代码 + ```text 用法说明），"
+                            "输出契约不变。\n上一版代码：\n```python\n"
+                            + code + "\n```\n试跑错误：" + trial["error"])
+                        try:
+                            r2 = client.chat([
+                                {"role": "system", "content": sys_msg},
+                                {"role": "user", "content": fix}])
+                            code2, name2, usage2 = _lr_parse_llm_output(r2)
+                            fn2 = _lr_guess_fn(code2)
+                            if fn2:
+                                trial2 = _lr_trial(code2, fn2)
+                                if trial2["ok"]:
+                                    code, name = code2, (name2 or name)
+                                    if usage2:
+                                        usage = usage2
+                                    trial, retried = trial2, True
+                        except Exception:
+                            pass   # 重写轮自身失败：保留原稿与原试跑结论
                 self._send(200, json.dumps(
-                    {"ok": True, "code": code, "name": name, "usage": usage},
+                    {"ok": True, "code": code, "name": name, "usage": usage,
+                     "trial": trial, "retried": retried},
                     ensure_ascii=False),
                     "application/json; charset=utf-8")
             except Exception as e:

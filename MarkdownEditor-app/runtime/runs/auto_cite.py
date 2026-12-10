@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
 # run-name: auto_cite
-# 依据：global；利用 data['marks'] 里的标记列表，按顺序生成 ^[x] 替换文本。
-# 数据形式：global 标记（正文里写 内容'''ref 声明标记，执行点写 {global ref} 认领）
+# 依据：global；正文写 内容'''ref 声明标记，执行点 {global ref} 认领，按出现顺序生成 ^[x]
 # 数据点写法：（不需要数据点）正文中：一段话'''ref
 # 执行点写法：@@ MDE from auto_cite import run{global ref}
 # 返回值：等长 list[str]，按标记出现顺序逐个替换成 ^{[1]} ^{[2]} …

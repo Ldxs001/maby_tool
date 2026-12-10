@@ -271,7 +271,7 @@ try:
             "ed.textContent=d;"
             "ed.dispatchEvent(new Event('input',{bubbles:true}));}", DOC)
         pg.wait_for_timeout(1200)
-        html_path = os.path.join(HERE, "_tmp_mode.html")
+        html_path = os.path.join(HERE, "Temp", "_tmp_mode.html")
         reqs = []
 
         def count_exp(route):

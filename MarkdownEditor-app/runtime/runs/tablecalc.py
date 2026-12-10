@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
 # run-name: tablecalc
-# 数据形式：形式5 二维表格（vals 里嵌套 list，单元格一律 str）+ 形式4 键值对（参数行）
-# 数据点写法：@@ MDE_甲:2(){ 表格 | 项目 | 一月 | 二月 | / | --- | --- | --- | / | 收入 | 100 | 120 | }
+# 依据：形式6 二维表 + 形式4 键值对向量；表格进 vals 嵌套 list，参数进 kv
+# 数据点写法：@@ MDE_甲:2(){ 表格 | 项目 | 一月 | 二月 ⏎ | --- | --- | --- | ⏎ | 收入 | 100 | 120 | }
+# 数据点写法：（示例里的 ⏎ 代表换行：表格行必须一行一条写成真换行，/ 不是本方言语法）
 # 数据点写法：@@ MDE_甲{行 == 2, 列 == 2, 运算 == *, 数 == 1.1}
 # 执行点写法：@@ MDE from tablecalc import cell is 甲
 # 执行点写法：@@ MDE from tablecalc import row is 甲

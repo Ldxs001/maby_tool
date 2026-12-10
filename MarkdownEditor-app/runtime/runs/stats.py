@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
 # run-name: stats
-# 数据形式：形式4 键值对向量（样例中为 A == 3 这类写法）
+# 依据：形式4 键值对向量；kv 与 vals 里的数值项一并收进数值池
 # 数据点写法：@@ MDE_甲{A == 3, B == 4, C == 5}
 # 执行点写法：@@ MDE from stats import add is 甲
 # 执行点写法：@@ MDE from stats import sub is 甲
