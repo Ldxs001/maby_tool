@@ -5616,10 +5616,17 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
           if(el.getAttribute('data-done'))return;
           el.setAttribute('data-done','1');
           var src=decodeURIComponent(el.getAttribute('data-code')||'');
-          mermaid.render('mmd-'+(++diagramSeq), src).then(function(res){
+          var mid='mmd-'+(++diagramSeq);
+          mermaid.render(mid, src).then(function(res){
             el.innerHTML=res.svg;
             _diagOk(el);
-          }).catch(function(e){ diagramErr(el,src,e); });
+          }).catch(function(e){
+            /* mermaid 10 渲染失败会把 error diagram 画进 body 下的 #d<id> 容器且不清理
+               （成功路径会自己删）；残留会堆成页底一栏，清掉，使错误提示只留在预览容器内 */
+            var stray=document.getElementById('d'+mid);
+            if(stray&&stray.parentNode===document.body)stray.parentNode.removeChild(stray);
+            diagramErr(el,src,e);
+          });
         })(mm[i]);
       }
     });
