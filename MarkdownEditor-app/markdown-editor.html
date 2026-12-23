@@ -2973,7 +2973,87 @@ function splitRow(r){
   if(arr.length>0 && arr[arr.length-1]===''){arr.pop();}
   return arr;
 }
-function parseTable(lines,start,spec,wrap){
+/* v3.3.0 合并单元格 {r1,c1:r2,c2}（规范见 docs/MDEditor 实操手册.md「表格」）：
+   坐标行先列后、1-based、第 1 行=表头行（分隔行不计），与 :N(rxc) 同一口径；
+   标记写在区域内任意一格文本末尾，内容归矩形左上角格；除左上格外区域内的格
+   去掉标记后必须为空；不得跨表头与数据体边界。任一非法 → 整表不合并（参数
+   原文保留、走旧渲染），并给 D409 诊断。返回：
+     null                没有合并指令
+     {ok:false}          有指令但不合法（已调用 dg 落诊断）
+     {ok:true, rows}     每格 {cs,rs,text}，被覆盖格为 null */
+function _tabMergePlan(rawRows,ncols,dg){
+  var RE=/\{\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*\}\s*$/;
+  var nrows=rawRows.length,i,r,c,k;
+  var cells=[],insts=[];
+  for(r=0;r<nrows;r++){
+    var row=[];
+    for(c=0;c<ncols;c++){
+      var txt=rawRows[r].cells[c]||'';
+      var m=RE.exec(txt);
+      if(m){
+        var o={r1:+m[1],c1:+m[2],r2:+m[3],c2:+m[4],line:rawRows[r].line,mr:r+1,mc:c+1};
+        row.push({text:txt.slice(0,m.index),inst:o});
+        insts.push(o);
+      } else {
+        row.push({text:txt,inst:null});
+      }
+    }
+    cells.push(row);
+  }
+  if(!insts.length){return null;}
+  function bad(line,msg){
+    if(dg){dg(line,'D409',msg);}
+    return {ok:false};
+  }
+  for(k=0;k<insts.length;k++){
+    var g=insts[k];
+    g.ar1=Math.min(g.r1,g.r2);g.ar2=Math.max(g.r1,g.r2);
+    g.ac1=Math.min(g.c1,g.c2);g.ac2=Math.max(g.c1,g.c2);
+    if(g.r1<1||g.c1<1||g.r2<1||g.c2<1){return bad(g.line,'合并单元格坐标从 1 起，写作 {行,列:行,列}');}
+    if(g.ar2>nrows||g.ac2>ncols){return bad(g.line,'合并区域超出表格范围');}
+    if(g.ar1===g.ar2&&g.ac1===g.ac2){return bad(g.line,'合并区域至少包含两格');}
+    /* 表头（第 1 行）与数据体分属 thead/tbody 两个行组：rowspan 跨组行为不一致，禁止 */
+    if(g.ar1===1&&g.ar2>1){return bad(g.line,'合并区域不得跨表头与数据行');}
+    if(g.mr<g.ar1||g.mr>g.ar2||g.mc<g.ac1||g.mc>g.ac2){return bad(g.line,'合并标记必须写在区域之内');}
+  }
+  var occ=[];
+  for(r=0;r<nrows;r++){occ.push([]);for(c=0;c<ncols;c++){occ[r].push(-1);}}
+  for(k=0;k<insts.length;k++){
+    g=insts[k];
+    for(r=g.ar1;r<=g.ar2;r++){
+      for(c=g.ac1;c<=g.ac2;c++){
+        if(occ[r-1][c-1]!==-1){return bad(g.line,'合并区域重叠（同一区域只允许一个标记）');}
+        occ[r-1][c-1]=k;
+      }
+    }
+  }
+  /* 非左上格去掉自身标记后必须为空：防静默丢字 */
+  for(k=0;k<insts.length;k++){
+    g=insts[k];
+    for(r=g.ar1;r<=g.ar2;r++){
+      for(c=g.ac1;c<=g.ac2;c++){
+        var cell=cells[r-1][c-1];
+        if(cell.inst&&cell.inst!==g){return bad(cell.inst.line,'合并区域重叠（同一区域只允许一个标记）');}
+        if(r===g.ar1&&c===g.ac1){continue;}
+        if((cell.text||'').trim()!==''){return bad(g.line,'合并区域内非左上角单元格必须为空');}
+      }
+    }
+  }
+  var rows=[];
+  for(r=0;r<nrows;r++){
+    var outrow=[];
+    for(c=0;c<ncols;c++){
+      outrow.push(occ[r][c]===-1?{cs:1,rs:1,text:cells[r][c].text}:null);
+    }
+    rows.push(outrow);
+  }
+  for(k=0;k<insts.length;k++){
+    g=insts[k];
+    rows[g.ar1-1][g.ac1-1]={cs:g.ac2-g.ac1+1,rs:g.ar2-g.ar1+1,text:cells[g.ar1-1][g.ac1-1].text};
+  }
+  return {ok:true,rows:rows};
+}
+function parseTable(lines,start,spec,wrap,dg){
   var head=splitRow(lines[start]);
   /* v2.27.0 @@ table：先算列宽（列数校验在这一步，不符返回 null 交调用方
      原文露出），再照旧拼行列 */
@@ -2991,7 +3071,7 @@ function parseTable(lines,start,spec,wrap){
     return '';
   });
   var i=start+2;
-  var body='';
+  var rawRows=[{cells:head,line:start}];
   while(i<lines.length && lines[i].indexOf('|')>=0 && !/^[ ]*$/.test(lines[i])){
     var cells=splitRow(lines[i]);
     /* 列数对齐表头：超出合并进本行前一列（用 | 接回，内容不丢），不足补空格 */
@@ -2999,14 +3079,36 @@ function parseTable(lines,start,spec,wrap){
       cells=cells.slice(0,head.length-1).concat([cells.slice(head.length-1).join('|')]);
     }
     while(cells.length<head.length){cells.push('');}
-    body+='<tr>'+cells.map(function(c,ci){
-      return '<td'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</td>';
-    }).join('')+'</tr>';
+    rawRows.push({cells:cells,line:i});
     i++;
   }
-  var thead='<thead><tr>'+head.map(function(c,ci){
-    return '<th'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</th>';
-  }).join('')+'</tr></thead>';
+  /* v3.3.0 合并单元格：无指令或非法（已落 D409）→ 走旧拼装，输出逐字节不变 */
+  var mg=_tabMergePlan(rawRows,head.length,dg);
+  var body='',thead='';
+  if(mg&&mg.ok){
+    var ncolsNow=head.length;
+    var mk=function(r){
+      var s='';
+      for(var c=0;c<ncolsNow;c++){
+        var q=mg.rows[r][c];
+        if(!q){continue;}
+        s+='<'+(r===0?'th':'td')+(q.cs>1?' colspan="'+q.cs+'"':'')+(q.rs>1?' rowspan="'+q.rs+'"':'')
+          +(aligns[c]?' style="text-align:'+aligns[c]+'"':'')+'>'+parseInline(q.text)+'</'+(r===0?'th':'td')+'>';
+      }
+      return s;
+    };
+    thead='<thead><tr>'+mk(0)+'</tr></thead>';
+    for(var rr=1;rr<rawRows.length;rr++){body+='<tr>'+mk(rr)+'</tr>';}
+  } else {
+    for(var rb=1;rb<rawRows.length;rb++){
+      body+='<tr>'+rawRows[rb].cells.map(function(c,ci){
+        return '<td'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</td>';
+      }).join('')+'</tr>';
+    }
+    thead='<thead><tr>'+rawRows[0].cells.map(function(c,ci){
+      return '<th'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</th>';
+    }).join('')+'</tr></thead>';
+  }
   var tStyle='',colHtml='',tAttr='';
   if(calc){
     /* 会被题注包裹（wrap=true）时，横向地盘归包裹层：表填满它，题注才与表同宽。
@@ -4170,13 +4272,13 @@ function parseMarkdown(src,_lv,opts,_base,_lv3){
       var _willWrap=!!(pendCap&&pendCap.at===i);   /* 有题注才有 wrap */
       if(pendCap&&pendCap.at===i){_hereSpec=pendCap.spec||null;}
       else if(pendTab&&pendTab.at===i){_hereSpec=pendTab.spec||null;}
-      var t=parseTable(lines,i,_hereSpec,_willWrap);
+      var t=parseTable(lines,i,_hereSpec,_willWrap,_dgE);
       if(!t){
         /* 列数与 r 项数不符、合计≠100、生效列合计>85 —— 整组作废：
            规格行按原文露出，表格按原样渲染（fail-closed，不猜不补） */
         _dgE(i,'D408','@@ table 未生效：列数与表格不符，或百分比合计不合规');
         if(_hereSpec&&_hereSpec.raw){html+='<p>'+parseInline(_hereSpec.raw)+'</p>';}
-        t=parseTable(lines,i,null,_willWrap);
+        t=parseTable(lines,i,null,_willWrap,_dgE);
       }
       var _tb=t[0];
       if(pendCap&&pendCap.at===i){_tb=_wrapTabCap(_tb,pendCap,t[2]);}

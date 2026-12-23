@@ -36,6 +36,7 @@
 | `![图](路径){30c}` | 宽度 + 对齐 `c`/`l`/`r` · Add c/l/r to align |
 | `![图](路径 "题注"){50l:c t}` | 图题：引号内是题注，`:` 前图参后题参 · Figure caption |
 | `@@ caption{c t} 表题` | 表题，紧贴表格上一行 · Table caption above |
+| `合并16联{3,1:4,1}` | 合并单元格：第 3 行第 1 列到第 4 行第 1 列；标记可写区域内任意格 · Merge cells `{r1,c1:r2,c2}` |
 | `@@ begin fill {50\|50}` … `@@ end fill` | 分栏并排，2~4 栏，比例和 =100 · Side-by-side columns |
 | `@@ begin full{t}` … `@@ end full` | 独占一页，打印时前后断页 · Own page on print |
 | `@@ blank{n}` | 恰好 n 行空白，与段距不叠加 · Exact blank space |

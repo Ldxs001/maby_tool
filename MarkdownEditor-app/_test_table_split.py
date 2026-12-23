@@ -6,6 +6,11 @@ import io, re, subprocess, sys, os
 
 H = io.open('markdown-editor.html', encoding='utf-8').read()
 
+# parseInline 依赖的外层常量（RE_IMG 在 html 顶部定义，不在被 grab 的函数里）
+_M = re.search(r'^var RE_IMG=[^\n]*', H, re.M)
+assert _M, 'var RE_IMG not found'
+RE_IMG_LINE = _M.group(0)
+
 def grab(name):
     m = re.search(r'function %s\([\s\S]*?\n\}' % name, H)
     assert m, 'function %s not found' % name
@@ -17,7 +22,7 @@ function check(name, cond, detail) {
   if (cond) { PASS++; console.log('PASS ' + name); }
   else { FAIL++; console.log('FAIL ' + name + (detail ? ' :: ' + detail : '')); }
 }
-''' + grab('escapeHtml') + grab('escAttr') + grab('sanitizeUrl') + grab('_tickScan') + grab('splitRow') + grab('parseInline') + grab('parseTable') + r'''
+''' + RE_IMG_LINE + '\n' + grab('escapeHtml') + grab('escAttr') + grab('sanitizeUrl') + grab('_tickScan') + grab('splitRow') + grab('_tabMergePlan') + grab('parseInline') + grab('parseTable') + r'''
 // ---- T1: 行内代码内的 \| 不切列，还原为字面 | ----
 var r1 = splitRow('| A | B | 围栏错配+引用表`\\|`切列已修）；待后台手动四步发布 |');
 check('T1 格数=3（不多切）', r1.length === 3, 'n=' + r1.length);

@@ -588,6 +588,65 @@ t('列表聚合不改变冲突判定：front matter + 正文真 @@ meta 仍冲�
   return conflictOf(h);
 });
 
+/* ===== 表格合并单元格 {r1,c1:r2,c2}（v3.3.0） ===== */
+section('表格合并单元格');
+
+t('合并：rowspan（示例写法 合并16联{3,1:4,1}）', () => {
+  const md = [
+    '| 项目 | 试剂盒 | 反应液 |',
+    '| -- | -- | -- |',
+    '| 12联 | 12联试剂盒 | 26 |',
+    '| 合并16联{3,1:4,1} | 百日咳试剂盒 | 38 |',
+    '|  | 肠道、柯萨奇 | 37 |'
+  ].join('\n');
+  const h = parseMarkdown(md);
+  return h.includes('<td rowspan="2">合并16联</td>')
+    && h.indexOf('{3,1:4,1}') < 0
+    && (h.match(/<td[\s>]/g) || []).length === 8;
+});
+
+t('合并：colspan，标记写在非左上空格（任意格可写）', () => {
+  const md = [
+    '| 项目 | 甲 | 乙 | 丙 |',
+    '| --- | --- | --- | --- |',
+    '| 合计 | {2,1:2,3} |  |  |'
+  ].join('\n');
+  const h = parseMarkdown(md);
+  return h.includes('<td colspan="3">合计</td>') && h.indexOf('{2,1:2,3}') < 0;
+});
+
+t('合并：表头横向 colspan=2', () => {
+  const md = ['| 表头{1,1:1,2} |  | 第三列 |', '| --- | --- | --- |', '| a | b | c |'].join('\n');
+  const h = parseMarkdown(md);
+  return h.includes('<th colspan="2">表头</th>') && (h.match(/<th[\s>]/g) || []).length === 2;
+});
+
+t('合并 fail-closed：越界 → 参数原样显示、无 span、D409', () => {
+  const md = ['| H1 | H2 |', '| --- | --- |', '| x{9,9:10,10} | y |'].join('\n');
+  const d = [];
+  const h = parseMarkdown(md, 0, {diag: d});
+  const hit = d.filter(x => x.code === 'D409');
+  return h.includes('x{9,9:10,10}') && !/colspan|rowspan/.test(h)
+    && hit.length === 1 && hit[0].msg.indexOf('超出') >= 0;
+});
+
+t('合并 fail-closed：非左上格有字 / 跨表头边界 → D409 且不合并', () => {
+  const md = ['| A | B |', '| --- | --- |', '| x{1,1:2,1} | y |'].join('\n');
+  const d = [];
+  const h = parseMarkdown(md, 0, {diag: d});
+  return !/colspan|rowspan/.test(h) && d.filter(x => x.code === 'D409').length === 1
+    && d.filter(x => x.code === 'D409')[0].msg.indexOf('跨表头') >= 0;
+});
+
+t('合并：无指令表格输出逐字节不变（老表格零回归）', () => {
+  const md = ['| 左 | 中 | 右 |', '| :--- | :---: | ---: |', '| a | b | c |'].join('\n');
+  const want = '<table><thead><tr><th style="text-align:left">左</th>'
+    + '<th style="text-align:center">中</th><th style="text-align:right">右</th></tr></thead>'
+    + '<tbody><tr><td style="text-align:left">a</td><td style="text-align:center">b</td>'
+    + '<td style="text-align:right">c</td></tr></tbody></table>';
+  return parseMarkdown(md) === want;
+});
+
 console.log('');
 console.log('合计 ' + (pass + fail) + ' 条：PASS ' + pass + ' / FAIL ' + fail);
 console.log(pass && !fail ? '✅ ALL CORE CHECKS PASS' : '❌ SOME CHECKS FAILED');

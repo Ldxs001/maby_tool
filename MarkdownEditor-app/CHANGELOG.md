@@ -12,6 +12,29 @@
 
 ---
 
+## v3.3.0（2026-12-23）
+
+**本次改动：表格支持合并单元格（`{r1,c1:r2,c2}`），预览 / 导出 HTML / 分页打印 / Word 四出口同口径**
+
+**新增**
+
+- **表格合并单元格**：现象——表格需要纵向或横向跨格（如试剂项目表第一列合并两行）时无可用写法，单元格只能逐格重复或留空。语法——在单元格文本末尾写 `{r1,c1:r2,c2}`，行先列后、1-based、第 1 行 = 表头行（分隔行不计），与 `:N(rxc)` 同一坐标口径；示例 `合并16联{3,1:4,1}`。规则——标记可写在区域内任意一格（整格只有标记也合法），内容归矩形左上角；除左上格外，区域内其他格去掉标记后必须为空；不得跨表头与数据行边界（`thead`/`tbody` 分属两个行组）。非法情形（越界、单格、重叠、非左上非空、跨边界、标记不在区域内）整表 fail-closed：参数原文保留、表格按无合并渲染，并落诊断 `D409`。实现——`parseTable` 新增 `_tabMergePlan()`，合法指令输出 `colspan`/`rowspan`、被覆盖格不出 `<td>`；无指令走原拼装路径，输出不变。`docx_export._add_table` 按 `colspan`/`rowspan` 求占用网格、按逻辑列建表、`cell.merge()` 生成 `w:gridSpan`/`w:vMerge`，合并后清理多余空段；`md-parser.js` 由 `_extract_parser.py` 重抽同步。`MD_SERVER_VERSION` 157 → 158（docx 导出属服务端能力，旧进程自愈换代）。
+
+**测试**
+
+- 新增 `_test_table_merge.py`：四出口逐条断言 + fail-closed + 老表格零回归，41/41 PASS（预览 DOM 的 `rowspan`/`colspan`/被覆盖格/内容归属；导出 HTML 透传属性；`/api/export-paged` 产物与 Paged.js 渲染后结构保留；Word 的 `gridSpan`/`vMerge`/文本唯一/无多余空段；node 断言 `D409` 与无指令表格输出逐字节不变）。
+- `md-parser.test.cjs` 新增 6 条合并用例，合计 135 条全 PASS。
+- `_test_parser_sync.py` PASS（core 2392 行逐字节全等）；`_test_table_split.py` 8/8 PASS（补齐 `RE_IMG` 与 `_tabMergePlan` 注入，修复原测试环境缺常量）；`_test_lint_diag.py` 27/27 PASS；docx 套件（`_test_docx_export.py` 47/47 等）全 PASS。
+
+**说明**
+
+- `docs/MDEditor 实操手册.md`「表格」新增「合并单元格」小节（规则、正反例、fail-closed、`D409`），并修正「单元格内不能换行、不能合并单元格」的旧表述。
+- `docs/MDEditor 快速手册.md` 速查表新增合并写法一行。
+- README 当前版本同步为 v3.3.0（2026-12-23）。
+- `docs/商店更新说明.md` 本次更新换为 v3.3.0 中英文，v3.2.1 段归档。
+
+---
+
 ## v3.2.1（2026-12-23）
 
 **本次改动：mermaid 代码块内容不合法时错误图不再堆在页面底部；错误提示只留在预览容器内**

@@ -1578,6 +1578,15 @@ def _add_tabwrap(node, doc, md_path, ctx):
     ctx["para"] = None
 
 
+def _span_int(el, name):
+    """取 colspan/rowspan，非法值按 1；只用于 docx 导出的布局防御。"""
+    try:
+        v = int(el.get(name) or 1)
+    except (TypeError, ValueError):
+        return 1
+    return v if v > 1 else 1
+
+
 def _add_table(doc, table, md_path, max_in=None):
     # 真实前端结构为 <table><thead><tr><th>… 与 <tbody><tr><td>…（历史缺陷：
     # 只认 table 直接子级 tr，thead/tbody 包装下行收集为空，表格整块丢弃）
@@ -1590,19 +1599,44 @@ def _add_table(doc, table, md_path, max_in=None):
             rows.append(cells)
     if not rows:
         return
-    ncols = max(len(r) for r in rows)
     nrows = len(rows)
+    # v3.3.0 合并单元格：按 colspan/rowspan 求占用网格与逻辑列数。
+    # 无合并时 layout 与原逐格 (i,j) 等价（cs=rs=1，列数=各行最大格数）。
+    layout = []          # (ri, ci, cs, rs, cell_el)
+    occupied = set()
+    ncols = 0
+    for ri, row in enumerate(rows):
+        ci = 0
+        for cell in row:
+            while (ri, ci) in occupied:
+                ci += 1
+            cs = min(_span_int(cell, "colspan"), 64)
+            rs = min(_span_int(cell, "rowspan"), nrows - ri)
+            layout.append((ri, ci, cs, rs, cell))
+            for dr in range(rs):
+                for dc in range(cs):
+                    occupied.add((ri + dr, ci + dc))
+                    if ci + dc + 1 > ncols:
+                        ncols = ci + dc + 1
+            ci += cs
+    if ncols <= 0:
+        return
     dt = doc.add_table(rows=nrows, cols=ncols)
     dt.style = "Table Grid"
-    for i, row in enumerate(rows):
-        for j, cell in enumerate(row):
-            if j >= ncols:
-                continue
-            # 直接在单元格预建的首段里填充 run：颜色/加粗/字号/上下标/公式
-            # 才能进 Word。历史缺陷：cell.text_content() 只取纯文本，
-            # 整张表的行内格式（含 @@ color）全部丢失。
-            _fill_inline(cell, dt.cell(i, j).paragraphs[0], doc, md_path,
-                         max_in=max_in)
+    # 先合并（产出 w:gridSpan / w:vMerge），再清掉合并带进来的多余空段，
+    # 再把内容填进左上角格——合并格只填一次。
+    for (ri, ci, cs, rs, _cell) in layout:
+        if cs > 1 or rs > 1:
+            dt.cell(ri, ci).merge(dt.cell(ri + rs - 1, ci + cs - 1))
+    for (ri, ci, cs, rs, cell) in layout:
+        tgt = dt.cell(ri, ci)
+        for p in tgt.paragraphs[1:]:
+            p._element.getparent().remove(p._element)
+        # 直接在单元格预建的首段里填充 run：颜色/加粗/字号/上下标/公式
+        # 才能进 Word。历史缺陷：cell.text_content() 只取纯文本，
+        # 整张表的行内格式（含 @@ color）全部丢失。
+        _fill_inline(cell, tgt.paragraphs[0], doc, md_path,
+                     max_in=max_in)
     # 表头加粗首行（th 语义；单元格内已带 bold 时重复设置无害）
     for j in range(ncols):
         for r in dt.rows[0].cells[j].paragraphs[0].runs:
