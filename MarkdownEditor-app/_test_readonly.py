@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
-"""v3.7.0 预览栏参考视图守门测试（v3.7.0 参考类文件只在预览栏显示）。
+"""v3.8.0 预览栏参考视图守门测试（参考类文件只在预览栏显示、横栏统一管理）。
 
 分组：
   A docx：渲染文本/表格、参考条显示、编辑区与写入按钮不受影响、状态栏不变
@@ -16,6 +16,7 @@
   J /api/ref：白名单 200+Content-Type；未知扩展名 400；不存在 404；超大 413；无 CORS 头
   K 壳页：参考文件不占页签（无 readonly）、页签管理只列可编辑页签
   L 预览栏参考切换：左栏继续可写、实时预览/多参考切换与关闭、写入按钮可用
+  M v3.8.0 横栏职责拆分：预览专属控件仅实时预览可见、「+ 参考」入口、打开拒收参考格式
 
 夹具由 _gen_ro_fixtures.py 与 _gen_ro_sheets.cjs 生成（_test_ro_fixtures/）。
 不自占 18766，自取空闲端口、进程内起服务。
@@ -532,6 +533,56 @@ with sync_playwright() as p:
           and ro_button_state(pg)["refTabsHidden"] is True
           and pg.evaluate("getComputedStyle(document.getElementById('preview')).display") != "none")
     check("L8 预览栏参考切换无 pageerror", len(errs) == 0, str(errs[:2]))
+    ctx.close()
+
+    # ================= M. v3.8.0 横栏职责拆分 =================
+    print("---- M. 横栏职责拆分 ----")
+    ctx, pg, errs = new_page()
+    pg.goto(url_of(MD), wait_until="load")
+    wait_js(pg, "document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
+    opts = """() => {
+      const o=document.getElementById('pvOpts'), b=document.getElementById('btnRefAdd');
+      return {disp:getComputedStyle(o).display, btn:!!b,
+        btnText:b?(b.textContent||'').trim():'', refFile:!!document.getElementById('refFileInput')};
+    }"""
+    m0 = pg.evaluate(opts)
+    check("M1 实时预览：跟随/参考线/边距可见，横栏有「+ 参考」",
+          m0["disp"] != "none" and m0["btn"] and m0["btnText"] == "+ 参考" and m0["refFile"], str(m0))
+    seen = []
+    def route_ref(route):
+        seen.append(route.request.url)
+        route.fulfill(status=200, content_type="application/json",
+                      body=json.dumps({"ok": True, "path": DOCX}, ensure_ascii=False))
+    pg.route("**/api/open-file*", route_ref)
+    pg.click("#btnRefAdd")
+    okm = wait_sel(pg, "#roLayer:not([hidden]) .ro-docx section.docx", 20000)
+    m1 = pg.evaluate(opts)
+    check("M2 点「+ 参考」直接打开参考（mode=ref），预览专属控件隐藏",
+          okm and any("mode=ref" in u for u in seen) and m1["disp"] == "none"
+          and pg.evaluate("document.getElementById('roLayer').hidden") is False, str(m1))
+    check("M3 参考打开时左栏原文档与写入按钮不受影响",
+          pg.evaluate("document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
+          and ro_button_state(pg)["save"] is False)
+    pg.click("#roLive")
+    time.sleep(0.3)
+    check("M4 切回实时预览：预览专属控件恢复",
+          pg.evaluate(opts)["disp"] != "none"
+          and pg.evaluate("document.getElementById('roLayer').hidden") is True)
+    pg.unroute("**/api/open-file*", route_ref)
+    seen2 = []
+    def route_doc(route):
+        seen2.append(route.request.url)
+        route.fulfill(status=200, content_type="application/json",
+                      body=json.dumps({"ok": True, "path": DOCX}, ensure_ascii=False))
+    pg.route("**/api/open-file*", route_doc)
+    pg.click("#btnOpen")
+    time.sleep(0.6)
+    toast = pg.evaluate("Array.from(document.querySelectorAll('#mdToast .md-toast')).map(e=>e.textContent).join('|')")
+    check("M5 「打开」只走 mode=doc，收到参考格式时提示去预览栏「+ 参考」",
+          any("mode=doc" in u for u in seen2) and "预览栏" in toast and "+ 参考" in toast
+          and pg.evaluate("document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
+          and ro_button_state(pg)["roHidden"] is True, toast[:120])
+    check("M6 横栏拆分场景无 pageerror", len(errs) == 0, str(errs[:2]))
     ctx.close()
 
     b.close()

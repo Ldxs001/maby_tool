@@ -62,7 +62,8 @@
   }
   @keyframes mdeSpin{to{transform:rotate(360deg);}}
   #main{flex:1 1 auto; display:flex; min-height:0;}
-/* v3.7.0 参考视图：只读参考文件只在预览栏内显示，左侧编辑栏与顶栏写入按钮不受影响 */
+/* v3.7.0 参考视图 / v3.8.0 横栏职责拆分：只读参考文件只在预览栏内显示，
+   跟随/参考线/边距等预览专属控件只在「实时预览」时出现；「打开」只管可编辑文档 */
 .tb-btn:disabled,.tb-btn.ro-off{opacity:.45;cursor:not-allowed;}
 #roLayer{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;
   min-width:0;min-height:0;background:var(--preview-bg);outline:none;}
@@ -70,6 +71,12 @@
 #previewPane.ref-on > #preview{display:none !important;}
 #refTabs{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;}
 #refTabs[hidden]{display:none;}
+#btnRefAdd{flex:0 0 auto;font:inherit;font-size:11.5px;padding:2px 8px;border-radius:5px;
+  border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;
+  white-space:nowrap;}
+#btnRefAdd:hover{border-color:var(--accent);color:var(--accent);}
+#pvOpts{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}
+#previewPane.ref-on #pvOpts{display:none !important;}
 .ref-tab{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:11.5px;
   padding:2px 5px 2px 8px;border:1px solid var(--border);border-radius:5px;
   background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;max-width:150px;}
@@ -1404,16 +1411,20 @@
   <section id="previewPane" class="pane">
     <div id="pvbar">
       <div id="refTabs" hidden></div>
-      <label title="预览跟随编辑区滚动（仅分屏模式生效）：勾选开启、去勾关闭，两栏各滚各的"><input id="pvFollow" type="checkbox" checked><span>跟随</span></label>
-      <label title="页边参考线：在预览里画出这张纸的四边与版心。纸边界=灰实线，版心=红虚线，顶边距带里标注四边距实测值。只作用于预览，打印与导出都不含参考线"><input id="pvGuide" type="checkbox"><span>参考线</span></label>
-      <span class="pv-mm">
-        <input id="pvMt" type="number" min="0" max="100" step="0.5" title="上边距（mm）">
-        <input id="pvMr" type="number" min="0" max="100" step="0.5" title="右边距（mm）">
-        <input id="pvMb" type="number" min="0" max="100" step="0.5" title="下边距（mm）">
-        <input id="pvMl" type="number" min="0" max="100" step="0.5" title="左边距（mm）">
-        <i>mm</i>
-      </span>
-      <select id="pvPreset" title="常用页边距预设（上/右/下/左，mm）"></select>
+      <!-- v3.8.0：参考文件的打开/切换/关闭全在预览栏横栏；「打开」只管可编辑文档 -->
+      <button id="btnRefAdd" type="button" title="打开参考文件（在预览栏只读查看）">+ 参考</button>
+      <div id="pvOpts">
+        <label title="预览跟随编辑区滚动（仅分屏模式生效）：勾选开启、去勾关闭，两栏各滚各的"><input id="pvFollow" type="checkbox" checked><span>跟随</span></label>
+        <label title="页边参考线：在预览里画出这张纸的四边与版心。纸边界=灰实线，版心=红虚线，顶边距带里标注四边距实测值。只作用于预览，打印与导出都不含参考线"><input id="pvGuide" type="checkbox"><span>参考线</span></label>
+        <span class="pv-mm">
+          <input id="pvMt" type="number" min="0" max="100" step="0.5" title="上边距（mm）">
+          <input id="pvMr" type="number" min="0" max="100" step="0.5" title="右边距（mm）">
+          <input id="pvMb" type="number" min="0" max="100" step="0.5" title="下边距（mm）">
+          <input id="pvMl" type="number" min="0" max="100" step="0.5" title="左边距（mm）">
+          <i>mm</i>
+        </span>
+        <select id="pvPreset" title="常用页边距预设（上/右/下/左，mm）"></select>
+      </div>
     </div>
     <article id="preview" class="markdown-body"></article>
     <!-- 分页预览（v2.39.0）：点「打印」后铺满预览栏，显示两遍法第二遍的
@@ -2011,6 +2022,7 @@
   <button id="selRagPolish" title="基于 RAG 知识库检索增强润色（需 RAG 服务在线）" disabled>RAG润色</button>
 </div>
 <input type="file" id="fileInput" hidden accept=".md,.markdown,.txt">
+<input type="file" id="refFileInput" hidden accept=".docx,.xlsx,.xls,.xlsb,.ods,.csv,.pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.ico">
 <script defer src="/static/katex/katex.min.js"></script>
 <script>
 /* v2.40.1 自动化写围栏（前端侧）：自动化浏览器（Playwright/CDP）的
@@ -7926,8 +7938,8 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       .then(function(j){
         if(!(j&&j.ok)){ fileInput.click(); return; }   // 服务端弹框失败 → 兜底
         if(!j.path){ return; }                          // 用户取消
-        /* v3.6.0：按扩展名分流——只读清单进只读查看层，.doc/.pptx 等提示不支持 */
-        if(_roHandlePath(j.path)) return;
+        /* v3.8.0：「打开」只管可编辑文档；参考文件统一从预览栏横栏「+ 参考」打开 */
+        if(_roKindOf(j.path)){ showToast(T('参考文件请从预览栏的「+ 参考」打开')); return; }
         return fetchDocInto(j.path)
           .then(function(d){
             applyDocWithDraft(j.path, d.txt, '已载入原文件');
@@ -7952,9 +7964,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       fileInput.value='';
       return;
     }
-    if(_RO_VIEW_RE.test(f.name)){
-      /* v3.6.0：浏览器兜底拿不到完整路径 → 只读查看器（/api/ref）取不到文件 */
-      showToast(T('浏览器兜底拿不到完整路径，无法只读打开该文件；请用桌面程序（MarkdownEditor.exe）打开。'));
+    if(_roKindOf(f.name)){
+      /* v3.8.0：「打开」不掺参考文件；参考文件从预览栏「+ 参考」选 */
+      showToast(T('参考文件请从预览栏的「+ 参考」打开'));
       fileInput.value='';
       return;
     }
@@ -12797,6 +12809,10 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   I18N_EN["放大"]="Zoom in";
   I18N_EN["实际大小"]="Actual size";
   I18N_EN["用系统默认程序打开这个文件"]="Open this file with the system default app";
+  /* v3.8.0：参考文件入口收归预览栏横栏，「打开」只挑可编辑文档 */
+  I18N_EN["+ 参考"]="+ Reference";
+  I18N_EN["打开参考文件（在预览栏只读查看）"]="Open a reference file (read-only in the preview pane)";
+  I18N_EN["参考文件请从预览栏的「+ 参考」打开"]="Open reference files using + Reference in the preview pane";
   I18N_EN["上一页"]="Previous page";
   I18N_EN["下一页"]="Next page";
   I18N_EN["正在加载只读文档…"]="Loading read-only document…";
@@ -12975,6 +12991,27 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     st.refs.push({path:p,name:String(p).replace(/^.*[\\\/]/,'')});
     _roActivate(st.refs.length-1);
   }
+  /* v3.8.0：预览栏横栏「+ 参考」独立入口（原生对话框只列参考格式，
+     不碰「打开」的文件对话框与初始目录） */
+  var lastRefDir='';
+  function refAdd(){
+    fetch('/api/open-file?dir='+encodeURIComponent(lastRefDir||lastDir||'')+'&mode=ref')
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(!(j&&j.ok)){ refFileInput.click(); return; }
+        if(!j.path) return;
+        lastRefDir=j.path.replace(/[\\\/][^\\\/]*$/,'');
+        if(!_roHandlePath(j.path)) _roDeny(j.path);
+      })
+      .catch(function(){ refFileInput.click(); });
+  }
+  var btnRefAddEl=document.getElementById('btnRefAdd');
+  if(btnRefAddEl) btnRefAddEl.addEventListener('click',refAdd);
+  refFileInput.addEventListener('change',function(){
+    var f=refFileInput.files[0];
+    if(f) showToast(T('浏览器兜底拿不到完整路径，无法只读打开该文件；请用桌面程序（MarkdownEditor.exe）打开。'));
+    refFileInput.value='';
+  });
   window.__mdeOpenRefPath=_roHandlePath;
   function _roFail(msg, path){
     var body=document.getElementById('roBody');

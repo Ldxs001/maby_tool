@@ -12,6 +12,32 @@
 
 ---
 
+## v3.8.0（2026-12-24）
+
+**本次改动：预览栏横栏统一管理参考文件的新增、切换与关闭，预览专属控件只在实时预览时出现；「打开」不再接收参考格式**
+
+**新增**
+
+- **预览栏「+ 参考」入口**：`#pvbar` 新增 `#btnRefAdd`，调用 `/api/open-file?mode=ref` 打开原生选择框，仅列出 docx / xlsx / xls / xlsb / ods / csv / pdf / 图片格式，选中后加入当前页签的参考列表并激活；浏览器兜底使用独立 `#refFileInput`。
+- **参考入口英文词条**：新增「+ 参考」「打开参考文件（在预览栏只读查看）」「参考文件请从预览栏的「+ 参考」打开」三条英文映射。
+
+**变更**
+
+- **预览控件作用域**：`#pvbar` 的跟随 / 参考线 / 四边距 / 页边距预设收进 `#pvOpts`，在 `#previewPane.ref-on` 下隐藏，仅实时预览可见；参考视图保留「实时预览」、参考标签与「+ 参考」。
+- **「打开」职责收拢**：`_pickfile.py` 的 `mode=doc` 过滤组移除只读查看格式，仅保留 Markdown 与文本；`openFileNative()` 与 `fileInput` 兜底遇到参考格式时提示从预览栏「+ 参考」打开，不载入也不加入参考列表。
+- **初始目录隔离**：`md_server.py` 的 `/api/open-file` 在 `mode=ref` 时不更新 `_LAST_DOC_DIR`，参考文件选择不改动「打开」对话框的初始目录；前端 `lastRefDir` 单独记忆参考目录。
+
+**测试**
+
+- 更新 `_test_readonly.py`（79/79 PASS）：新增 M1–M6 横栏职责拆分（预览控件显隐、「+ 参考」走 `mode=ref`、参考打开时左栏与写入按钮不受影响、「打开」走 `mode=doc` 并拒收参考格式、零 pageerror）。
+- 更新 `_test_v361_en.py`（18/18 PASS）：R9 与 T1/T4 覆盖「+ 参考」按钮及 tooltip 的中英往返；回归 `_test_tabs.py` 53/53、`_test_version.py` 13/13、`_test_parser_sync.py`、`md-parser.test.cjs` 140/140、`_test_table_split.py` 8/8、`_test_table_align.py` 34/34、`_test_table_merge.py` 41/41、`_test_lint_diag.py` 27/27 与 `py_compile`。
+
+**说明**
+
+- `README.md` 当前版本同步为 v3.8.0（2026-12-24）；`docs/商店更新说明.md` 本次更新换为 v3.8.0 中英文，v3.7.0 段归档。
+
+---
+
 ## v3.7.0（2026-12-24）
 
 **本次改动：参考类文件改为当前页签预览栏内的一页——页签只管理可编辑文档，参考视图与左侧编辑区并存，写入类按钮与保存不再置灰**

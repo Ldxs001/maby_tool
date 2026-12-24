@@ -90,7 +90,7 @@ def grab(f):
     return f.evaluate("""() => {
       const g = id => document.getElementById(id);
       const o = {};
-      ['btnTabNew','btnNew','roBadge','roFit','roSys','roOut','roIn','roOne','roPdfPrev','roPdfNext','btnSave'].forEach(k => {
+      ['btnTabNew','btnNew','btnRefAdd','roBadge','roFit','roSys','roOut','roIn','roOne','roPdfPrev','roPdfNext','btnSave'].forEach(k => {
         const e = g(k); if (!e) return;
         o[k] = {t: (e.textContent || '').trim(), ti: e.title || '', dis: !!e.disabled};
       });
@@ -172,6 +172,10 @@ with sync_playwright() as p:
     row = pg.evaluate("() => { const r=document.querySelector('#tabFloat .tf-row'); return r ? {ro:(r.querySelector('.tf-ro')||{}).textContent||'', dot:!!r.querySelector('.tf-dot')} : null; }")
     check("R8 浮窗只列可编辑页签、无只读徽标",
           okf and bool(row) and row["ro"] == "" and row["dot"] is False, str(row))
+    check("R9 横栏「+ 参考」按钮与 tooltip 为英文",
+          e["btnRefAdd"]["t"] == "+ Reference"
+          and e["btnRefAdd"]["ti"] == "Open a reference file (read-only in the preview pane)",
+          str(e["btnRefAdd"]))
 
     # ================= T. 参考视图下中英往返 =================
     print("---- T. 参考视图下中英往返 ----")
@@ -188,6 +192,8 @@ with sync_playwright() as p:
           and len(z["refTabs"]) == 2 and z["refTabs"][0]["nm"] == "实时预览"
           and z["refTabs"][0]["ti"] == "切回当前文档的实时预览"
           and z["refTabs"][1]["xTi"] == "关闭参考：sample.docx"
+          and z["btnRefAdd"]["t"] == "+ 参考"
+          and z["btnRefAdd"]["ti"] == "打开参考文件（在预览栏只读查看）"
           and "只读：" not in z["statFile"] and z["statSave"] != "只读文档",
           json.dumps(z, ensure_ascii=False)[:400])
     check("T2 切中文：写入按钮仍不置灰",
@@ -203,6 +209,8 @@ with sync_playwright() as p:
           and e2["roSys"]["t"] == "Open with system app"
           and len(e2["refTabs"]) == 2 and e2["refTabs"][0]["nm"] == "Live preview"
           and e2["refTabs"][1]["xTi"] == "Close reference: sample.docx"
+          and e2["btnRefAdd"]["t"] == "+ Reference"
+          and e2["btnRefAdd"]["ti"] == "Open a reference file (read-only in the preview pane)"
           and e2["btnSave"]["dis"] is False,
           json.dumps(e2, ensure_ascii=False)[:400])
     check("T5 全程零 pageerror", len(errs) == 0, "; ".join(errs)[:200])

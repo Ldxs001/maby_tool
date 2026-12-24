@@ -1955,8 +1955,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 q = urllib.parse.parse_qs(u.query)
                 initdir = q.get("dir", [""])[0]
-                p = _pick_file_subprocess(initdir, q.get("mode", [""])[0])
-                if p:
+                mode = q.get("mode", [""])[0]
+                p = _pick_file_subprocess(initdir, mode)
+                if p and mode != "ref":
+                    # v3.8.0：参考文件走预览栏「+ 参考」，不污染「打开」的初始目录
                     _LAST_DOC_DIR[0] = os.path.dirname(p)
                 self._send(200, json.dumps({"ok": True, "path": p},
                                            ensure_ascii=False))
