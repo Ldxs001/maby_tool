@@ -12,6 +12,29 @@
 
 ---
 
+## v3.6.1（2026-12-24）
+
+**本次改动：英文界面补齐——「页签」按钮与 tooltip、只读操作条及 tooltip、置灰按钮提示在英文启动时即显示英文，只读状态下切换语言同步刷新**
+
+**修复**
+
+- **「页签」按钮无英文**：现象：英文界面启动后工具栏「页签」按钮及两个 tooltip 仍为中文，点语言按钮来回切也不变。根因：三条 `I18N_EN` 词条（`页签` / `新建页签` / `页签管理（拖到任意位置）`）写在脚本末尾的页签接线块内，晚于 `initLang()` 首次 `applyLang()`；首次扫描工具栏时词条尚未注入，`_i18nOrig` 缓存记下 `en === zh`，此后不再重查。修法：三条词条前移至文件前部（只读词条同处，先于 `initLang`），并在 `_i18nNode` / `_i18nEl` 增加缓存自愈——`rec.en === rec.zh` 且词表现可查时重算一次。
+- **只读操作条静态文字停在中文**：现象：英文界面下「只读」徽标、「适应宽度」「用系统程序打开」及缩放 / 翻页 tooltip 为中文。根因：`#roLayer` 未列入 `I18N_ROOTS`，且 `缩小` / `放大` / `实际大小` / `用系统默认程序打开这个文件` 四条缺少英文词条。修法：`#roLayer` 补入扫描根，四条词条补入只读词条块。
+- **状态栏只读行无英文**：现象：英文界面下状态栏显示「只读：<文件名>」。根因：该句由 `TF('只读：{0}', …)` 拼接文件名后写入 DOM，精确词表命中不了带文件名的整句。修法：`I18N_RE` 追加 `^只读：(.+)$` → `Read-only: {1}`，随 UI 根扫描翻译并支持中英往返。
+- **只读中切换语言后置灰按钮提示不更新**：现象：只读状态下点语言按钮，置灰按钮的 `title` 仍停在置灰时的语言。根因：`_roSetDis` 的提示按置灰时语言写入一次。修法：`applyLang` 末尾调用 `window.__mdeRoRelang()`，只读状态下重写全部 `[data-ro-dis="1"]` 禁用按钮的提示。
+
+**测试**
+
+- 新增 `_test_v361_en.py`（Playwright，进程内空闲端口，`localStorage` 预置 `en`）：英文启动壳页打开 docx → 页签按钮 `Tabs` / tooltip `New tab` / ▾ tooltip `Tab manager (drag anywhere)` / 浮窗 `Tabs` 与 `+ New tab`；只读条徽标 `Read-only`、`Fit width`、`Zoom out` / `Zoom in` / `Actual size`、`Open with system app` 与 tooltip、翻页 tooltip、状态栏 `Read-only: sample.docx` / `Read-only document`、置灰 tooltip `Unavailable for read-only documents`、浮窗徽标 `Read-only`；只读状态点语言按钮切中文再切回英文，上述文案与置灰提示同步往返，零 pageerror；17/17 PASS。
+- 回归全 PASS：`_test_readonly.py` 65/65、`_test_tabs.py` 53/53、`_test_version.py` 13/13、`_test_parser_sync.py`（core 逐字节一致）、`md-parser.test.cjs` 140/140。
+
+**说明**
+
+- `README.md` 当前版本同步为 v3.6.1（2026-12-24）。`docs/商店更新说明.md`「本次更新」维持 v3.6.0 六条中英文（商店尚未提交 v3.6.0，上传 v3.6.1 包沿用该说明）。
+- 无服务端改动，`MD_SERVER_VERSION` 保持 161。
+
+---
+
 ## v3.6.0（2026-12-24）
 
 **本次改动：只读打开——同一编辑器、同一页签内可直接只读查看 docx / xlsx / xls / xlsb / ods / csv / pdf 与图片；写入类按钮置灰，新增只读二进制接口 `/api/ref`，查看库全部本地内置**
