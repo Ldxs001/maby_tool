@@ -67,7 +67,7 @@ except Exception as _e:
 PORT = int(os.environ.get("MD_PORT") or 18766)  # MD_PORT：多实例/测试隔离用，默认不变
 HERE = os.path.dirname(os.path.abspath(__file__))
 EDITOR_HTML = os.path.join(HERE, "markdown-editor.html")
-MD_SERVER_VERSION = 160  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（160：多页签壳页 /shell——根 / 仍是编辑器单页模式，md_app 与 /open 指向 /shell；159：表格列对齐重写——分隔行只认 :-- / --: / :--: / -t- / -m- / -b- 及其组合，新增 D410；docx 单元格垂直/水平对齐；旧进程须被强杀重开；158：表格合并单元格——docx 导出支持 colspan/rowspan（gridSpan/vMerge），旧进程须被强杀重开；157：run-llm 空数据试跑闸——生成后真跑、报错反馈重写一轮、trial/retried 随响应返回，旧进程须被强杀重开；156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
+MD_SERVER_VERSION = 161  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（161：只读打开——GET /api/ref 只读二进制（白名单扩展名+MIME+no-store，不写盘不清理资产）、/api/open-path 用系统程序打开、/static 补 .mjs/.wasm/.bcmap/.pfb；160：多页签壳页 /shell——根 / 仍是编辑器单页模式，md_app 与 /open 指向 /shell；159：表格列对齐重写——分隔行只认 :-- / --: / :--: / -t- / -m- / -b- 及其组合，新增 D410；docx 单元格垂直/水平对齐；旧进程须被强杀重开；158：表格合并单元格——docx 导出支持 colspan/rowspan（gridSpan/vMerge），旧进程须被强杀重开；157：run-llm 空数据试跑闸——生成后真跑、报错反馈重写一轮、trial/retried 随响应返回，旧进程须被强杀重开；156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
 
 _APP_VERSION = ""       # 缓存：CHANGELOG.md 首个版本号（与 detect_version 同源）
 
@@ -2083,6 +2083,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ctypes_map = {
                 ".css": "text/css; charset=utf-8",
                 ".js": "application/javascript; charset=utf-8",
+                # v3.6.0 只读打开（pdf.js）：ES 模块、wasm、CMap 与标准字体
+                ".mjs": "text/javascript; charset=utf-8",
+                ".wasm": "application/wasm",
+                ".bcmap": "application/octet-stream",
+                ".pfb": "application/octet-stream",
                 ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
                 ".html": "text/html; charset=utf-8", ".png": "image/png",
                 ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -2101,6 +2106,61 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send(404, "not found")
                 return
             self._send(200, data, ctype)
+            return
+        if u.path == "/api/ref":
+            # v3.6.0 只读打开：按扩展名白名单把本地参考文件按二进制原样发回
+            # （docx / xlsx / xls / xlsb / ods / csv / pdf / 图片）。与 /api/file
+            # 严格分开：这里只读——不写盘、不清理资产、不写草稿/最近/元数据，
+            # 不更新 _LAST_DOC_DIR，也不加 CORS。路径口径同 /api/file（绝对路径）。
+            q = urllib.parse.parse_qs(u.query)
+            p = q.get("path", [""])[0]
+            if not p:
+                self._send(400, json.dumps({"ok": False, "error": "missing path"},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            _ref_mime = {
+                ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ".xls": "application/vnd.ms-excel",
+                ".xlsb": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+                ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+                ".csv": "text/csv; charset=utf-8",
+                ".pdf": "application/pdf",
+                ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                ".gif": "image/gif", ".webp": "image/webp", ".bmp": "image/bmp",
+                ".svg": "image/svg+xml", ".ico": "image/x-icon",
+            }
+            ext = os.path.splitext(p)[1].lower()
+            ctype = _ref_mime.get(ext)
+            if not ctype:
+                self._send(400, json.dumps({"ok": False,
+                                            "error": "unsupported type"},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            try:
+                if not os.path.isfile(p):
+                    self._send(404, json.dumps({"ok": False,
+                                                "error": "not found"},
+                                               ensure_ascii=False),
+                               "application/json; charset=utf-8")
+                    return
+                if os.path.getsize(p) > REF_MAX_BYTES:
+                    self._send(413, json.dumps({"ok": False, "error": "too large"},
+                                               ensure_ascii=False),
+                               "application/json; charset=utf-8")
+                    return
+                with open(p, "rb") as f:
+                    data = f.read()
+            except Exception as e:
+                self._send(500, json.dumps({"ok": False, "error": str(e)},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            self._send(200, data, ctype,
+                       {"Cache-Control": "no-store",
+                        "X-Content-Type-Options": "nosniff"})
             return
         if u.path == "/api/file":
             q = urllib.parse.parse_qs(u.query)
@@ -2271,6 +2331,44 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 pass
             self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
+            return
+        if u.path == "/api/open-path":
+            # v3.6.0「用系统程序打开」：只对本机确实存在的文件、且扩展名在
+            # 白名单内（只读可看的格式 + 明确不做的文档/表格格式）调系统默认
+            # 程序，避免变成任意程序启动器。
+            q = urllib.parse.parse_qs(u.query)
+            p = q.get("path", [""])[0]
+            if not p or not os.path.isfile(p):
+                self._send(404, json.dumps({"ok": False, "error": "文件不存在"},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            _sys_ext = {
+                ".docx", ".xlsx", ".xls", ".xlsb", ".ods", ".csv", ".pdf",
+                ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".ico",
+                ".doc", ".dot", ".ppt", ".pptx", ".xlsm", ".tif", ".tiff",
+                ".rtf", ".odt", ".epub",
+            }
+            if os.path.splitext(p)[1].lower() not in _sys_ext:
+                self._send(400, json.dumps({"ok": False, "error": "该格式不允许"},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            try:
+                if hasattr(os, "startfile"):
+                    os.startfile(p)
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", p])
+                else:
+                    subprocess.Popen(["xdg-open", p])
+            except Exception as e:
+                self._send(500, json.dumps({"ok": False, "error": str(e)},
+                                           ensure_ascii=False),
+                           "application/json; charset=utf-8")
+                return
+            self._send(200, json.dumps({"ok": True, "path": p.replace("\\", "/")},
+                                       ensure_ascii=False),
+                       "application/json; charset=utf-8")
             return
         if u.path == "/api/open-external":
             q = urllib.parse.parse_qs(u.query)
@@ -7244,6 +7342,7 @@ def _common_dirs():
 
 
 _LAST_DOC_DIR = [""]
+REF_MAX_BYTES = 200 * 1024 * 1024   # v3.6.0 /api/ref 单文件上限（> 此值 413）
 _LAST_PING = [time.time()]          # 最近一次页面心跳时间
 _START_TIME = [time.time()]         # 服务启动时间（用于宽限期）
 _BYE_AT = [0.0]                     # 所有会话均已卸载的时间（0=无待退出）

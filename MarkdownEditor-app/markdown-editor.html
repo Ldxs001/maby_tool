@@ -62,6 +62,56 @@
   }
   @keyframes mdeSpin{to{transform:rotate(360deg);}}
   #main{flex:1 1 auto; display:flex; min-height:0;}
+  /* v3.6.0 只读打开：只读查看层（#roLayer，与编辑层同页签）与写入类按钮置灰 */
+  .tb-btn:disabled,.tb-btn.ro-off{opacity:.45;cursor:not-allowed;}
+  #roLayer{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg);outline:none;}
+  #roLayer[hidden]{display:none;}
+  body.ro-mode #outline,body.ro-mode #editorPane,body.ro-mode #previewPane{display:none;}
+  #roBar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;
+    background:var(--panel);border-bottom:1px solid var(--border);white-space:nowrap;overflow-x:auto;}
+  #roName{font-weight:600;max-width:36vw;overflow:hidden;text-overflow:ellipsis;}
+  #roBadge{flex:0 0 auto;font-size:11px;padding:1px 7px;border-radius:10px;color:#fff;background:var(--accent);}
+  #roInfo{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;}
+  #roBar .ro-sp{flex:1 1 auto;}
+  #roBar button{font:inherit;font-size:11.5px;color:var(--text);background:transparent;
+    border:1px solid var(--border);border-radius:5px;padding:2px 8px;cursor:pointer;}
+  #roBar button:hover{border-color:var(--accent);}
+  #roPct{min-width:42px;text-align:center;color:var(--muted);}
+  #roPdfNav{display:inline-flex;align-items:center;gap:4px;}
+  #roPdfNav[hidden]{display:none;}
+  #roPdfPg{width:46px;padding:1px 4px;font:inherit;font-size:11.5px;text-align:center;
+    color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:4px;}
+  #roBody{flex:1 1 auto;min-height:0;overflow:auto;position:relative;background:var(--preview-bg);}
+  .ro-loading,.ro-fail{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;height:100%;color:var(--muted);font-size:13px;padding:24px;text-align:center;box-sizing:border-box;}
+  .ro-fail{color:var(--text);}
+  .ro-btn{font:inherit;font-size:12px;padding:4px 12px;border-radius:6px;cursor:pointer;
+    color:var(--text);background:var(--panel);border:1px solid var(--border);}
+  .ro-btn:hover{border-color:var(--accent);}
+  .ro-docx{padding:16px 8px;display:inline-block;min-width:100%;box-sizing:border-box;}
+  .ro-docx .docx-wrapper{background:transparent !important;padding:0 !important;display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .ro-docx .docx-wrapper>section.docx{box-shadow:0 2px 14px rgba(0,0,0,.28);margin:0 !important;}
+  body.light .ro-docx .docx-wrapper>section.docx{box-shadow:0 2px 12px rgba(0,0,0,.12);}
+  .ro-sheet{display:flex;flex-direction:column;height:100%;min-height:0;padding:10px 12px;gap:6px;box-sizing:border-box;}
+  .ro-sheet-note{flex:0 0 auto;font-size:11.5px;color:var(--muted);}
+  .ro-sheet-wrap{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:6px;background:var(--panel);}
+  table.ro-grid{border-collapse:separate;border-spacing:0;font-size:12.5px;color:var(--text);table-layout:fixed;}
+  table.ro-grid th,table.ro-grid td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);
+    padding:2px 6px;height:22px;white-space:pre;overflow:hidden;text-overflow:ellipsis;text-align:left;vertical-align:bottom;}
+  table.ro-grid thead th{background:var(--bg);color:var(--muted);font-weight:500;text-align:center;
+    position:sticky;top:0;z-index:2;}
+  table.ro-grid tbody th.ro-rh{background:var(--bg);color:var(--muted);font-weight:500;text-align:right;
+    position:sticky;left:0;z-index:1;min-width:38px;}
+  table.ro-grid thead th.ro-corner{position:sticky;left:0;z-index:3;}
+  .ro-sheet-tabs{flex:0 0 auto;display:flex;gap:4px;overflow-x:auto;padding-top:2px;}
+  .ro-sheet-tab{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--border);border-radius:5px;
+    background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;}
+  .ro-sheet-tab[aria-current="true"]{color:var(--text);border-color:var(--accent);background:var(--panel);}
+  .ro-pdf{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 8px;min-height:100%;box-sizing:border-box;}
+  .ro-pdf-page{position:relative;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25);overflow:hidden;}
+  .ro-pdf-page canvas{display:block;}
+  .ro-img-wrap{display:flex;justify-content:center;align-items:flex-start;padding:16px;min-height:100%;box-sizing:border-box;}
+  .ro-img-wrap img{display:block;max-width:none;height:auto;box-shadow:0 2px 12px rgba(0,0,0,.22);background:#fff;}
   .pane{min-height:0; overflow:auto;}
   #outline{
     flex:0 0 220px; border-right:1px solid var(--border);
@@ -1368,6 +1418,27 @@
     <!-- 兜底打印通道：宿主没有打印能力时（在浏览器里打开）才用，永不显示 -->
     <iframe id="pagedFrame" title="打印通道" aria-hidden="true" tabindex="-1"></iframe>
   </section>
+  <!-- v3.6.0 只读打开：只读查看层（同一页签内，覆盖编辑区/预览/大纲；工具栏保留、写入类按钮置灰） -->
+  <div id="roLayer" hidden tabindex="-1">
+    <div id="roBar">
+      <span id="roName"></span><span id="roBadge">只读</span>
+      <span id="roPdfNav" hidden>
+        <button id="roPdfPrev" title="上一页">‹</button>
+        <input id="roPdfPg" type="text" inputmode="numeric" value="1">
+        <span id="roPdfTotal">/ 0</span>
+        <button id="roPdfNext" title="下一页">›</button>
+      </span>
+      <span id="roInfo"></span>
+      <span class="ro-sp"></span>
+      <button id="roFit" title="适应宽度">适应宽度</button>
+      <button id="roOut" title="缩小">−</button>
+      <span id="roPct">100%</span>
+      <button id="roIn" title="放大">＋</button>
+      <button id="roOne" title="实际大小">1:1</button>
+      <button id="roSys" title="用系统默认程序打开这个文件">用系统程序打开</button>
+    </div>
+    <div id="roBody"></div>
+  </div>
 </main>
 <footer id="status">
   <button id="btnRunAll" hidden title="运行全部 @@ MDE 执行点（手动模式）">▶ 运行</button>
@@ -7812,10 +7883,11 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   document.getElementById('btnConfigMore').addEventListener('click',function(ev){
     ev.stopPropagation();
     if(!rmenu.hidden){rmenu.hidden=true;return;}
+    var _ro=!!(_MDE_RO&&_MDE_RO.on);
     rmenuShow(this,[
       {t:'使用手册（图解）',run:function(){hbOpen();}},
-      {t:'排版设置',run:function(){tsOpen();}},
-      {t:'run 库（low runner）',run:function(){lrOpen();}},
+      {t:'排版设置',dis:_ro,run:function(){tsOpen();}},
+      {t:'run 库（low runner）',dis:_ro,run:function(){lrOpen();}},
       {t:'AI 设置',run:function(){llmOpen();}}
     ]);
   });
@@ -7826,11 +7898,13 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   // 后端不可用时退回浏览器 <input type=file>（只拿得到文件名）。
   function openFileNative(){
     uiLog('click 打开');
-    fetch('/api/open-file?dir='+encodeURIComponent(lastDir||''))
+    fetch('/api/open-file?dir='+encodeURIComponent(lastDir||'')+'&mode=doc')
       .then(function(r){return r.json();})
       .then(function(j){
         if(!(j&&j.ok)){ fileInput.click(); return; }   // 服务端弹框失败 → 兜底
         if(!j.path){ return; }                          // 用户取消
+        /* v3.6.0：按扩展名分流——只读清单进只读查看层，.doc/.pptx 等提示不支持 */
+        if(_roHandlePath(j.path)) return;
         return fetchDocInto(j.path)
           .then(function(d){
             applyDocWithDraft(j.path, d.txt, '已载入原文件');
@@ -7852,6 +7926,12 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     if(/\.smd$/i.test(f.name)){
       /* 浏览器兜底拿不到完整路径也无法解包 ZIP：拒绝静默读成乱码 */
       showToast('.smd 是自包含格式，请通过右键菜单/文件关联（MarkdownEditor.exe）打开，浏览器兜底不支持。');
+      fileInput.value='';
+      return;
+    }
+    if(_RO_VIEW_RE.test(f.name)){
+      /* v3.6.0：浏览器兜底拿不到完整路径 → 只读查看器（/api/ref）取不到文件 */
+      showToast(T('浏览器兜底拿不到完整路径，无法只读打开该文件；请用桌面程序（MarkdownEditor.exe）打开。'));
       fileInput.value='';
       return;
     }
@@ -8902,6 +8982,8 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function getDraft(p){ if(!p)return null; var m=loadDrafts(); return Object.prototype.hasOwnProperty.call(m,p)?m[p]:null; }
   function setDraft(p,v){ if(!p)return; var m=loadDrafts(); if(v===undefined||v===null){delete m[p];}else{m[p]=v;} saveDrafts(m); }
   function applyDocWithDraft(path, txt, okLabel){
+    /* v3.6.0：打开 md/txt（或切内置文档）即离开只读层，回到编辑层 */
+    if(_MDE_RO&&_MDE_RO.on) exitReadOnly();
     var sb=document.getElementById('btnSave');
     sb.disabled=false; sb.style.opacity='1';
     var ss=document.getElementById('statSave');
@@ -9272,7 +9354,10 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function loadFromUrl(){
     var m=location.search.match(/[?&]file=([^&]+)/);
     if(!m) return;
-    currentFile=decodeURIComponent(m[1]);
+    var _p=decodeURIComponent(m[1]);
+    /* v3.6.0：外部传参指向只读文件 → 直接进只读查看层（不走 /api/file） */
+    if(_roHandlePath(_p)) return;
+    currentFile=_p;
     fetchDocInto(currentFile)
       .then(function(d){
         currentBase=d.base;
@@ -9584,7 +9669,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   document.addEventListener('keydown',function(e){
     if(e.isComposing)return;
     if(kbMatch(e,'save')){
-      e.preventDefault(); saveToDisk(false);
+      e.preventDefault();
+      if(_MDE_RO&&_MDE_RO.on){ showToast(T('只读文档不可保存')); return; }
+      saveToDisk(false);
     }
   });
   /* ---- typeset settings v4 (align + local fonts) + auto disk save ---- */
@@ -11151,6 +11238,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     }
   }
   function newDoc(){
+    if(_MDE_RO&&_MDE_RO.on) exitReadOnly();   /* v3.6.0：新建即离开只读层 */
     currentFile = null; currentBuiltin = -1; currentBase = null;
     _tplOrigin = '';   /* v2.28.0：新建的普通文档与母版无关（从母版新建会在之后重新赋值） */
     /* 新文档是新的生命周期：自动落盘要重新有一次「弹另存为」的机会 */
@@ -12053,6 +12141,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     if(pane&&pane.classList.contains('pp-on'))closePagedPreview();
   });
   function diskNow(){
+    if(_MDE_RO&&_MDE_RO.on)return;   /* v3.6.0：只读层不落盘 */
     if(!dirty)return;
     saveToDisk(true);        /* 与手动保存同一个出口；无路径时静默跳过，不弹窗 */
   }
@@ -12123,6 +12212,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   var IM_KEYMAP = {};            /* key -> {kind, el} 便于回读配置 */
 
   function imOpen(){
+    if(_MDE_RO&&_MDE_RO.on){ showToast(T('只读文档不可用')); return; }   /* v3.6.0：只读层不改正文 */
     var ov = document.getElementById('importOverlay');
     ov.hidden = false;
     /* 映射表的 group/label/dst/draw 由后端按语言返回，所以语言变了必须重取；
@@ -12374,6 +12464,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     });
   })();
   function loadFile(p){
+    if(_roHandlePath(p)) return;   /* v3.6.0：最近文件若指向只读格式，走只读层 */
     currentBuiltin=-1;
     fetchDocInto(p)
       .then(function(d){
@@ -12652,6 +12743,618 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       if(ss.textContent===msg){ ss.textContent=prev; ss.className=prevCls; }
     },8000);
   }
+  /* ══════════════ v3.6.0 只读打开（docx / xlsx / xls / xlsb / ods / csv / pdf / 图片）══════════════
+     - 不是新概念：同一编辑器、同一页签内，md/smd/smdm/txt 照旧走编辑层；上方清单进只读查看层。
+     - 只读层用 GET /api/ref 取二进制（只读，不写盘/不清理资产/不走 /api/file），
+       不写草稿/元数据/批注/最近文件；写入类按钮置灰，Ctrl+S 拦下并提示。
+     - 查看库全部本地 viewers/，按需懒加载（首次进对应格式才插 script / import()）。
+     - 退出只读层：点「新建」（newDoc）或打开 md/txt（applyDocWithDraft）→ exitReadOnly。 */
+  var _MDE_RO={on:false,path:'',kind:'',name:'',token:0,zoom:1,fitMode:false,
+    zoomEl:null,imgW:0,imgH:0,imgSize:0,url:'',
+    pdfLib:null,_pdfP:null,pdfDoc:null,pdfPages:[],pdfObs:null,pdfBaseW:595,pdfBaseH:842,pdfCur:1,
+    sheetWb:null,sheetIdx:0};
+  var _RO_VIEW_RE=/\.(docx|xlsx|xls|xlsb|ods|csv|pdf|png|jpe?g|gif|webp|bmp|svg|ico)$/i;
+  var _RO_DENY_RE=/\.(doc|dot|ppt|pptx|xlsm|xltx|xltm|tif|tiff|rtf|odt|epub|pages|key|numbers)$/i;
+  var _RO_IMG_RE=/\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i;
+  var _RO_MAX_ROWS=5000, _RO_MAX_COLS=200, _RO_MAX_CELLS=120000;
+  var _RO_PDF_K=96/72;   /* PDF 的 100% 按 96dpi 屏幕口径（pdf.js scale 1 = 72dpi） */
+  var _RO_OFF_IDS=['btnSave','btnSaveMore','btnExportHtml','btnExportMore','btnExportPaged','btnPrintMore','btnSaveAs','btnTypeset','btnRun'];
+
+  I18N_EN["只读"]="Read-only";
+  I18N_EN["只读：{0}"]="Read-only: {0}";
+  I18N_EN["只读文档"]="Read-only document";
+  I18N_EN["只读文档不可用"]="Unavailable for read-only documents";
+  I18N_EN["只读文档不可保存"]="Read-only documents cannot be saved";
+  I18N_EN["用系统程序打开"]="Open with system app";
+  I18N_EN["适应宽度"]="Fit width";
+  I18N_EN["上一页"]="Previous page";
+  I18N_EN["下一页"]="Next page";
+  I18N_EN["正在加载只读文档…"]="Loading read-only document…";
+  I18N_EN["文件不存在"]="File not found";
+  I18N_EN["工作簿为空"]="The workbook is empty";
+  I18N_EN["不支持只读打开 {0}（该格式暂不支持）"]="Cannot open {0} read-only (format not supported)";
+  I18N_EN["只读查看器不可用（缺少静态资源）"]="Read-only viewer unavailable (missing static assets)";
+  I18N_EN["无法渲染该文档：{0}"]="Could not render this document: {0}";
+  I18N_EN["无法打开该表格：{0}"]="Could not open this spreadsheet: {0}";
+  I18N_EN["无法打开该 PDF：{0}"]="Could not open this PDF: {0}";
+  I18N_EN["无法打开该图片：{0}"]="Could not open this image: {0}";
+  I18N_EN["仅显示前 {0} 行"]="Showing the first {0} rows only";
+  I18N_EN["仅显示前 {0} 列"]="Showing the first {0} columns only";
+  I18N_EN["打开失败：{0}"]="Open failed: {0}";
+  I18N_EN["浏览器兜底拿不到完整路径，无法只读打开该文件；请用桌面程序（MarkdownEditor.exe）打开。"]="The browser fallback cannot see the full path, so this file cannot be opened read-only; open it with the desktop app (MarkdownEditor.exe).";
+
+  function _roFmtSize(n){
+    n=+n||0;
+    if(n<1024)return n+' B';
+    if(n<1048576)return (n/1024).toFixed(1)+' KB';
+    return (n/1048576).toFixed(2)+' MB';
+  }
+  function _roLoadScript(src){
+    return new Promise(function(res,rej){
+      var s=document.createElement('script');
+      s.src=src; s.setAttribute('data-ro',src);
+      s.onload=function(){ s.setAttribute('data-ro-ok','1'); res(); };
+      s.onerror=function(){ try{ if(s.parentNode)s.parentNode.removeChild(s); }catch(e){}
+        rej(new Error(T('只读查看器不可用（缺少静态资源）')+' '+src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function _roFetch(p){
+    return fetch('/api/ref?path='+encodeURIComponent(p),{cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error(r.status===404?T('文件不存在'):('HTTP '+r.status));
+      return r;
+    });
+  }
+  function _roKindOf(p){
+    if(!p)return '';
+    if(_RO_VIEW_RE.test(p))return 'view';
+    if(_RO_DENY_RE.test(p))return 'unsupported';
+    return '';
+  }
+  function _roOpenSys(p){
+    fetch('/api/open-path?path='+encodeURIComponent(p))
+      .then(function(r){return r.json();})
+      .then(function(j){ if(!j||!j.ok) showToast(TF('打开失败：{0}',(j&&j.error)||T('未知错误'))); })
+      .catch(function(e){ showToast(TF('打开失败：{0}',e.message)); });
+  }
+  function _roDeny(p){
+    var base=String(p).replace(/^.*[\\\/]/,'');
+    showToast(TF('不支持只读打开 {0}（该格式暂不支持）', base), false, {
+      label:T('用系统程序打开'),
+      fn:function(){ _roOpenSys(p); }
+    });
+  }
+  /* 编辑层/只读层分流：返回 true 表示已由只读通道处理（调用方不再走编辑路径） */
+  function _roHandlePath(p){
+    var k=_roKindOf(p);
+    if(k==='view'){ enterReadOnly(p); return true; }
+    if(k==='unsupported'){ _roDeny(p); return true; }
+    return false;
+  }
+  function _roSetDis(el,on){
+    if(!el)return;
+    if(on){
+      if(el.getAttribute('data-ro-dis')==='1')return;
+      el.setAttribute('data-ro-dis','1');
+      el.setAttribute('data-ro-title',el.title||'');
+      el.disabled=true; el.classList.add('ro-off');
+      el.title=T('只读文档不可用');
+    }else{
+      if(el.getAttribute('data-ro-dis')!=='1')return;
+      el.removeAttribute('data-ro-dis');
+      el.disabled=false; el.classList.remove('ro-off');
+      var ot=el.getAttribute('data-ro-title');
+      if(ot!==null) el.title=ot;
+      el.removeAttribute('data-ro-title');
+    }
+  }
+  function _roApplyDisabled(on){
+    for(var i=0;i<_RO_OFF_IDS.length;i++) _roSetDis(document.getElementById(_RO_OFF_IDS[i]),on);
+    var fb=document.getElementById('fmtBtns');
+    if(fb){ var bs=fb.querySelectorAll('button'); for(var j=0;j<bs.length;j++) _roSetDis(bs[j],on); }
+  }
+  function _roClear(){
+    var st=_MDE_RO;
+    if(st.url){ try{ URL.revokeObjectURL(st.url); }catch(e){} st.url=''; }
+    if(st.pdfObs){ try{ st.pdfObs.disconnect(); }catch(e){} st.pdfObs=null; }
+    if(st.pdfDoc){ try{ st.pdfDoc.destroy(); }catch(e){} st.pdfDoc=null; }
+    st.pdfPages=[]; st.sheetWb=null; st.sheetIdx=0; st.zoomEl=null; st.imgW=0; st.imgH=0; st.imgSize=0;
+    st.zoom=1; st.fitMode=false; st.kind=''; st.pdfCur=1;
+    var body=document.getElementById('roBody');
+    if(body){ try{ body.innerHTML=''; }catch(e){} body.scrollTop=0; }
+    var nav=document.getElementById('roPdfNav'); if(nav) nav.hidden=true;
+    var info=document.getElementById('roInfo'); if(info) info.textContent='';
+  }
+  function exitReadOnly(){
+    var st=_MDE_RO;
+    if(!st.on)return;
+    st.on=false; st.token++;
+    _roClear();
+    st.path=''; st.name='';
+    document.body.classList.remove('ro-mode');
+    _roApplyDisabled(false);
+    var ly=document.getElementById('roLayer'); if(ly) ly.hidden=true;
+  }
+  function enterReadOnly(p){
+    var st=_MDE_RO;
+    if(st.on) _roClear();
+    st.on=true; st.path=p; st.name=String(p).replace(/^.*[\\\/]/,''); st.token++;
+    var tk=st.token;
+    currentFile=null; currentBase=null; currentBuiltin=-1; _tplOrigin='';
+    dirty=false;
+    document.body.classList.add('ro-mode');
+    _roApplyDisabled(true);
+    var ly=document.getElementById('roLayer'); if(ly) ly.hidden=false;
+    var nm=document.getElementById('roName'); if(nm) nm.textContent=st.name;
+    var pct=document.getElementById('roPct'); if(pct) pct.textContent='100%';
+    var nav=document.getElementById('roPdfNav'); if(nav) nav.hidden=true;
+    var info=document.getElementById('roInfo'); if(info) info.textContent='';
+    var sf=document.getElementById('statFile'); if(sf){ sf.textContent=TF('只读：{0}', st.name); sf.className=''; }
+    document.title='MDEditor - '+st.name;
+    var ss=document.getElementById('statSave'); if(ss){ ss.textContent=T('只读文档'); ss.className='saved'; }
+    var body=document.getElementById('roBody');
+    if(body){ body.innerHTML='<div class="ro-loading">'+escapeHtml(T('正在加载只读文档…'))+'</div>'; body.scrollTop=0; }
+    try{ tabReport(); }catch(e){}
+    var low=String(p).toLowerCase(), pr;
+    if(/\.docx$/.test(low)) pr=_roDocx(p,tk);
+    else if(/\.pdf$/.test(low)) pr=_roPdf(p,tk);
+    else if(_RO_IMG_RE.test(low)) pr=_roImg(p,tk);
+    else pr=_roSheet(p,tk);
+    try{ Promise.resolve(pr).catch(function(){}); }catch(e){}
+  }
+  function _roFail(msg, path){
+    var body=document.getElementById('roBody');
+    if(!body)return;
+    body.innerHTML='';
+    var d=document.createElement('div'); d.className='ro-fail';
+    var p=document.createElement('div'); p.textContent=String(msg||'');
+    d.appendChild(p);
+    var b=document.createElement('button'); b.className='ro-btn'; b.textContent=T('用系统程序打开');
+    b.addEventListener('click',function(){ _roOpenSys(path); });
+    d.appendChild(b);
+    body.appendChild(d);
+  }
+  /* ---- 缩放（docx/sheet 用 CSS zoom；图片改宽；PDF 按比例重绘可见页） ---- */
+  function _roZoomEl(){
+    var st=_MDE_RO;
+    if(st.kind==='docx') return document.querySelector('#roBody .ro-docx');
+    if(st.kind==='sheet') return document.querySelector('#roBody table.ro-grid');
+    if(st.kind==='img') return document.querySelector('#roBody .ro-img-wrap img');
+    return null;
+  }
+  function _roFitZoom(){
+    var st=_MDE_RO, body=document.getElementById('roBody'); if(!body)return 1;
+    var cw=Math.max(200,(body.clientWidth||800)-36);
+    if(st.kind==='pdf') return cw/((st.pdfBaseW||595)*_RO_PDF_K);
+    if(st.kind==='img') return st.imgW? cw/st.imgW : 1;
+    var el=_roZoomEl(); if(!el)return 1;
+    var old=el.style.zoom; el.style.zoom='1';
+    var w=el.getBoundingClientRect().width||el.scrollWidth||cw;
+    el.style.zoom=old;
+    if(!w)return 1;
+    var cap=(st.kind==='sheet')?1:2;
+    return Math.min(cap, cw/w);
+  }
+  function _roSetZoom(z){
+    var st=_MDE_RO; if(!st.on)return;
+    z=Math.max(0.15,Math.min(4,+z||1));
+    st.zoom=z;
+    var pct=document.getElementById('roPct'); if(pct) pct.textContent=Math.round(z*100)+'%';
+    if(st.kind==='pdf'){ _roPdfZoom(z); return; }
+    var el=_roZoomEl(); if(!el)return;
+    st.zoomEl=el;
+    if(st.kind==='img'){ el.style.width=Math.floor(st.imgW*z)+'px'; el.style.height='auto'; }
+    else{ el.style.zoom=z; }
+  }
+  function _roInitZoom(){
+    var st=_MDE_RO;
+    if(st.kind==='pdf'){ st.fitMode=true; _roSetZoom(_roFitZoom()); return; }
+    if(st.kind==='img'||st.kind==='docx'){
+      var fz=_roFitZoom(); st.fitMode=(fz<1); _roSetZoom(st.fitMode?fz:1); return;
+    }
+    st.fitMode=false; _roSetZoom(1);
+  }
+  function _roPickZoom(){
+    var st=_MDE_RO; if(!st.on)return;
+    if(st.fitMode){ _roSetZoom(_roFitZoom()); }
+  }
+  var _roRzTimer=null;
+  window.addEventListener('resize',function(){
+    if(!_MDE_RO.on||!_MDE_RO.fitMode)return;
+    if(_roRzTimer)clearTimeout(_roRzTimer);
+    _roRzTimer=setTimeout(_roPickZoom,120);
+  });
+  (function(){
+    var ids={roOut:-1,roIn:1};
+    for(var k in ids){
+      (function(id,d){
+        var b=document.getElementById(id);
+        if(b) b.addEventListener('click',function(){ _MDE_RO.fitMode=false; _roSetZoom((_MDE_RO.zoom||1)+d*0.1); });
+      })(k,ids[k]);
+    }
+  })();
+  document.getElementById('roOne').addEventListener('click',function(){ _MDE_RO.fitMode=false; _roSetZoom(1); });
+  document.getElementById('roFit').addEventListener('click',function(){ _MDE_RO.fitMode=true; _roSetZoom(_roFitZoom()); });
+  document.getElementById('roSys').addEventListener('click',function(){ if(_MDE_RO.path)_roOpenSys(_MDE_RO.path); });
+
+  /* ---- docx：docx-preview + JSZip（本地 viewers/，懒加载） ---- */
+  function _roSanitize(root){
+    try{
+      var bad=root.querySelectorAll('script,iframe,object,embed,link,meta,base,form');
+      for(var i=bad.length-1;i>=0;i--){ if(bad[i].parentNode) bad[i].parentNode.removeChild(bad[i]); }
+      var all=root.querySelectorAll('*');
+      for(var j=0;j<all.length;j++){
+        var el=all[j], attrs=el.attributes;
+        for(var k=attrs.length-1;k>=0;k--){
+          var nm=attrs[k].name.toLowerCase(), v=String(attrs[k].value||'');
+          if(nm.indexOf('on')===0){ el.removeAttribute(attrs[k].name); continue; }
+          if((nm==='href'||nm==='src'||nm==='xlink:href')&&/^\s*(javascript|vbscript|data:text\/html)/i.test(v)){ el.removeAttribute(attrs[k].name); }
+        }
+      }
+    }catch(e){}
+  }
+  function _roDocx(p,tk){
+    var st=_MDE_RO; st.kind='docx';
+    return _roFetch(p).then(function(r){ return r.arrayBuffer(); }).then(function(buf){
+      if(tk!==st.token||!st.on)return;
+      return _roLoadScript('/static/viewers/jszip.min.js').then(function(){
+        if(tk!==st.token||!st.on)return;
+        return _roLoadScript('/static/viewers/docx-preview.min.js');
+      }).then(function(){
+        if(tk!==st.token||!st.on)return;
+        if(!window.docx||typeof window.docx.renderAsync!=='function') throw new Error(T('只读查看器不可用（缺少静态资源）'));
+        var body=document.getElementById('roBody'); body.innerHTML='';
+        var wrap=document.createElement('div'); wrap.className='ro-docx';
+        body.appendChild(wrap);
+        return window.docx.renderAsync(buf, wrap, null,
+          {className:'docx', inWrapper:true, breakPages:true, renderHeaders:true, renderFooters:true,
+           renderFootnotes:true, renderEndnotes:true, ignoreWidth:false, ignoreHeight:false,
+           useBase64URL:true});
+      }).then(function(){
+        if(tk!==st.token||!st.on)return;
+        var wrap=document.querySelector('#roBody .ro-docx');
+        if(wrap) _roSanitize(wrap);
+        _roInitZoom();
+      });
+    }).catch(function(e){
+      if(tk!==st.token||!st.on)return;
+      _roFail(TF('无法渲染该文档：{0}', (e&&e.message)||String(e)), p);
+    });
+  }
+
+  /* ---- xlsx / xls / xlsb / ods / csv：SheetJS 解析 → 自绘只读表格 ---- */
+  function _roSheet(p,tk){
+    var st=_MDE_RO; st.kind='sheet';
+    return _roFetch(p).then(function(r){ return r.arrayBuffer(); }).then(function(buf){
+      if(tk!==st.token||!st.on)return;
+      return _roLoadScript('/static/viewers/xlsx.full.min.js').then(function(){
+        if(tk!==st.token||!st.on)return;
+        if(!window.XLSX) throw new Error(T('只读查看器不可用（缺少静态资源）'));
+        var wb;
+        try{ wb=XLSX.read(new Uint8Array(buf),{type:'array',cellDates:true,cellNF:false,cellText:true,raw:false}); }
+        catch(e){ throw new Error((e&&e.message)||String(e)); }
+        if(!wb||!wb.SheetNames||!wb.SheetNames.length) throw new Error(T('工作簿为空'));
+        st.sheetWb=wb; st.sheetIdx=0;
+        var body=document.getElementById('roBody'); body.innerHTML='';
+        var root=document.createElement('div'); root.className='ro-sheet';
+        var note=document.createElement('div'); note.className='ro-sheet-note'; note.id='roSheetNote'; note.hidden=true;
+        var wrap=document.createElement('div'); wrap.className='ro-sheet-wrap';
+        var tabs=document.createElement('div'); tabs.className='ro-sheet-tabs';
+        root.appendChild(note); root.appendChild(wrap); root.appendChild(tabs);
+        body.appendChild(root);
+        _roSheetRender(tk);
+      });
+    }).catch(function(e){
+      if(tk!==st.token||!st.on)return;
+      _roFail(TF('无法打开该表格：{0}', (e&&e.message)||String(e)), p);
+    });
+  }
+  function _roSheetRender(tk){
+    var st=_MDE_RO; if(!st.sheetWb||!st.on)return;
+    if(tk&&tk!==st.token)return;
+    var wb=st.sheetWb, names=wb.SheetNames;
+    if(st.sheetIdx<0||st.sheetIdx>=names.length) st.sheetIdx=0;
+    var ws=wb.Sheets[names[st.sheetIdx]]||{};
+    var wrap=document.querySelector('#roBody .ro-sheet-wrap');
+    var note=document.getElementById('roSheetNote');
+    var tabs=document.querySelector('#roBody .ro-sheet-tabs');
+    if(!wrap)return;
+    wrap.innerHTML='';
+    var rng={s:{r:0,c:0},e:{r:0,c:0}};
+    try{ if(ws['!ref']) rng=XLSX.utils.decode_range(ws['!ref']); }catch(e){}
+    var r0=rng.s.r, c0=rng.s.c, r1=rng.e.r, c1=rng.e.c;
+    var nCols=Math.max(1, Math.min(c1-c0+1, _RO_MAX_COLS));
+    var rowCap=Math.max(1, Math.min(_RO_MAX_ROWS, Math.floor(_RO_MAX_CELLS/nCols)));
+    var showR1=Math.min(r1, r0+rowCap-1), showC1=Math.min(c1, c0+nCols-1);
+    var truncR=(r1>showR1), truncC=(c1>showC1);
+    /* 合并单元格：记录左上角 span 与被覆盖格 */
+    var top={}, skip={};
+    var merges=ws['!merges']||[];
+    for(var mi=0;mi<merges.length;mi++){
+      var m=merges[mi];
+      if(!m||!m.s||!m.e)continue;
+      if(m.s.r>showR1||m.s.c>showC1||m.e.r<r0||m.e.c<c0)continue;
+      var ms=Math.max(m.s.r,r0), mc=Math.max(m.s.c,c0);
+      var me=Math.min(m.e.r,showR1), mce=Math.min(m.e.c,showC1);
+      var rs=me-ms+1, cs=mce-mc+1;
+      if(rs<1||cs<1)continue;
+      top[ms+':'+mc]={rs:rs,cs:cs};
+      for(var rr=ms;rr<=me;rr++)for(var cc=mc;cc<=mce;cc++){
+        if(rr===ms&&cc===mc)continue;
+        skip[rr+':'+cc]=1;
+      }
+    }
+    var cols=ws['!cols']||[];
+    var tbl=document.createElement('table'); tbl.className='ro-grid';
+    var cg=document.createElement('colgroup');
+    var cg0=document.createElement('col'); cg0.style.width='46px'; cg.appendChild(cg0);
+    for(var c=c0;c<=showC1;c++){
+      var cw=84, ci=cols[c];
+      if(ci){
+        if(ci.hidden){ cw=0; }
+        else if(typeof ci.wpx==='number') cw=Math.max(40,Math.min(480,ci.wpx));
+        else if(typeof ci.wch==='number') cw=Math.max(40,Math.min(480,Math.round(ci.wch*7.5+8)));
+      }
+      var co=document.createElement('col'); co.style.width=cw+'px'; cg.appendChild(co);
+    }
+    tbl.appendChild(cg);
+    var thead=document.createElement('thead');
+    var hr=document.createElement('tr');
+    var th0=document.createElement('th'); th0.className='ro-corner'; hr.appendChild(th0);
+    for(var c2=c0;c2<=showC1;c2++){
+      var th=document.createElement('th'); th.textContent=XLSX.utils.encode_col(c2); hr.appendChild(th);
+    }
+    thead.appendChild(hr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    for(var r=r0;r<=showR1;r++){
+      var tr=document.createElement('tr');
+      var rh=document.createElement('th'); rh.className='ro-rh'; rh.textContent=String(r+1); tr.appendChild(rh);
+      for(var c3=c0;c3<=showC1;c3++){
+        var key=r+':'+c3; if(skip[key])continue;
+        var td=document.createElement('td');
+        var tp=top[key];
+        if(tp){ if(tp.rs>1)td.rowSpan=tp.rs; if(tp.cs>1)td.colSpan=tp.cs; }
+        var cell=ws[XLSX.utils.encode_cell({r:r,c:c3})];
+        var txt='';
+        if(cell){
+          try{ txt=XLSX.utils.format_cell(cell); }
+          catch(e){ txt=(cell.w!=null?cell.w:(cell.v!=null?String(cell.v):'')); }
+        }
+        if(txt!==''&&txt!=null) td.textContent=String(txt);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    if(note){
+      var msgs=[];
+      if(truncR) msgs.push(TF('仅显示前 {0} 行', showR1-r0+1));
+      if(truncC) msgs.push(TF('仅显示前 {0} 列', showC1-c0+1));
+      note.hidden=!msgs.length;
+      note.textContent=msgs.join(' · ');
+    }
+    if(tabs){
+      tabs.innerHTML='';
+      if(names.length>1){
+        tabs.hidden=false;
+        for(var si=0;si<names.length;si++){
+          (function(si){
+            var b=document.createElement('button'); b.className='ro-sheet-tab'; b.type='button';
+            b.textContent=names[si];
+            b.setAttribute('aria-current', si===st.sheetIdx?'true':'false');
+            b.addEventListener('click',function(){
+              if(_MDE_RO.sheetIdx===si)return;
+              _MDE_RO.sheetIdx=si; _roSheetRender();
+            });
+            tabs.appendChild(b);
+          })(si);
+        }
+      }else{ tabs.hidden=true; }
+    }
+    st.fitMode=false; _roSetZoom(1);
+  }
+
+  /* ---- pdf：pdf.js legacy/现代构建（本地 viewers/pdfjs），canvas 连续滚动 + 懒渲染 ---- */
+  function _roLoadPdfLib(){
+    var st=_MDE_RO;
+    if(st.pdfLib) return Promise.resolve(st.pdfLib);
+    if(st._pdfP) return st._pdfP;
+    st._pdfP=import('/static/viewers/pdfjs/pdf.min.mjs').then(function(m){
+      var lib=(m&&m.getDocument)?m:((m&&m.default)||m);
+      if(!lib||typeof lib.getDocument!=='function') throw new Error(T('只读查看器不可用（缺少静态资源）'));
+      try{ lib.GlobalWorkerOptions.workerSrc='/static/viewers/pdfjs/pdf.worker.min.mjs'; }catch(e){}
+      st.pdfLib=lib;
+      return lib;
+    }).catch(function(e){ st._pdfP=null; throw e; });
+    return st._pdfP;
+  }
+  function _roPdf(p,tk){
+    var st=_MDE_RO; st.kind='pdf';
+    return _roLoadPdfLib().then(function(lib){
+      if(tk!==st.token||!st.on)return;
+      var task=lib.getDocument({
+        url:'/api/ref?path='+encodeURIComponent(p),
+        cMapUrl:'/static/viewers/pdfjs/cmaps/', cMapPacked:true,
+        standardFontDataUrl:'/static/viewers/pdfjs/standard_fonts/',
+        wasmUrl:'/static/viewers/pdfjs/wasm/',
+        iccUrl:'/static/viewers/pdfjs/iccs/'
+      });
+      return task.promise.then(function(doc){
+        if(tk!==st.token||!st.on){ try{ doc.destroy(); }catch(e){} return; }
+        st.pdfDoc=doc; st.pdfPages=[];
+        return doc.getPage(1).then(function(pg1){
+          if(tk!==st.token||!st.on)return;
+          var vp1=pg1.getViewport({scale:1});
+          st.pdfBaseW=vp1.width||595; st.pdfBaseH=vp1.height||842;
+          var total=doc.numPages||1;
+          var body=document.getElementById('roBody'); body.innerHTML='';
+          var scroll=document.createElement('div'); scroll.className='ro-pdf'; scroll.id='roPdfScroll';
+          body.appendChild(scroll);
+          for(var n=1;n<=total;n++){
+            var d=document.createElement('div');
+            d.className='ro-pdf-page'; d.setAttribute('data-page',String(n));
+            d._pg=(n===1)?pg1:null; d._pn=n; d._w1=st.pdfBaseW; d._h1=st.pdfBaseH;
+            d._rendered=0; d._busy=0; d._vis=false; d._pending=0;
+            d.style.width=Math.round(st.pdfBaseW)+'px';
+            d.style.height=Math.round(st.pdfBaseH)+'px';
+            scroll.appendChild(d); st.pdfPages.push(d);
+          }
+          var nav=document.getElementById('roPdfNav'); if(nav) nav.hidden=false;
+          var tot=document.getElementById('roPdfTotal'); if(tot) tot.textContent='/ '+total;
+          var pgIn=document.getElementById('roPdfPg'); if(pgIn) pgIn.value='1';
+          st.pdfCur=1;
+          _roPdfObserve(scroll);
+          _roInitZoom();
+        });
+      });
+    }).catch(function(e){
+      if(tk!==st.token||!st.on)return;
+      _roFail(TF('无法打开该 PDF：{0}', (e&&e.message)||String(e)), p);
+    });
+  }
+  function _roPdfObserve(scroll){
+    var st=_MDE_RO;
+    if(st.pdfObs){ try{ st.pdfObs.disconnect(); }catch(e){} st.pdfObs=null; }
+    if(typeof IntersectionObserver!=='function'){
+      for(var i=0;i<st.pdfPages.length;i++){ st.pdfPages[i]._vis=true; _roPdfRender(st.pdfPages[i]); }
+      return;
+    }
+    st.pdfObs=new IntersectionObserver(function(entries){
+      for(var i=0;i<entries.length;i++){
+        var en=entries[i], d=en.target;
+        d._vis=en.isIntersecting;
+        if(en.isIntersecting && st.on && st.pdfDoc){
+          if(!d._rendered || Math.abs(d._rendered-st.zoom)>0.001) _roPdfRender(d);
+        }
+      }
+    },{root:scroll, rootMargin:'400px 0px'});
+    for(var j=0;j<st.pdfPages.length;j++) st.pdfObs.observe(st.pdfPages[j]);
+    scroll.addEventListener('scroll',function(){
+      if(!_MDE_RO.on)return;
+      _roPdfScrollSpy(scroll);
+    },{passive:true});
+  }
+  function _roPdfScrollSpy(scroll){
+    var st=_MDE_RO; if(!st.pdfPages.length)return;
+    var mid=(scroll.scrollTop||0)+Math.max(60,(scroll.clientHeight||400)*0.35);
+    var cur=1;
+    for(var i=0;i<st.pdfPages.length;i++){
+      if(st.pdfPages[i].offsetTop<=mid)cur=i+1; else break;
+    }
+    if(cur!==st.pdfCur){
+      st.pdfCur=cur;
+      var pgIn=document.getElementById('roPdfPg');
+      if(pgIn&&document.activeElement!==pgIn) pgIn.value=String(cur);
+    }
+  }
+  function _roPdfGo(n){
+    var st=_MDE_RO; if(!st.on||!st.pdfPages.length)return;
+    n=Math.max(1,Math.min(st.pdfPages.length,n|0));
+    var d=st.pdfPages[n-1]; if(!d)return;
+    var body=document.getElementById('roBody');
+    if(body) body.scrollTop=Math.max(0,d.offsetTop-8);
+    st.pdfCur=n;
+    var pgIn=document.getElementById('roPdfPg'); if(pgIn) pgIn.value=String(n);
+  }
+  function _roPdfRender(d){
+    var st=_MDE_RO, doc=st.pdfDoc; if(!doc||!d||d._busy||!st.on)return;
+    var z=st.zoom||1, scale=z*_RO_PDF_K;
+    d._busy=1;
+    var got=d._pg?Promise.resolve(d._pg):doc.getPage(d._pn);
+    got.then(function(pg){
+      if(!st.on||st.pdfDoc!==doc){ d._busy=0; return; }
+      d._pg=pg;
+      var vp=pg.getViewport({scale:scale});
+      d._w1=vp.width/scale; d._h1=vp.height/scale;
+      var dpr=Math.min(2,window.devicePixelRatio||1);
+      var cvs=d.querySelector('canvas');
+      if(!cvs){ cvs=document.createElement('canvas'); d.appendChild(cvs); }
+      var pw=Math.max(1,Math.floor(vp.width)), ph=Math.max(1,Math.floor(vp.height));
+      cvs.width=Math.floor(pw*dpr); cvs.height=Math.floor(ph*dpr);
+      cvs.style.width=pw+'px'; cvs.style.height=ph+'px';
+      d.style.width=pw+'px'; d.style.height=ph+'px';
+      var ctx=cvs.getContext('2d');
+      try{ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cvs.width,cvs.height); }catch(e){}
+      var p=pg.render({canvasContext:ctx, viewport:vp, transform:(dpr!==1?[dpr,0,0,dpr,0,0]:null)});
+      var pr=(p&&p.promise)?p.promise:Promise.resolve();
+      return pr.then(function(){
+        d._busy=0; d._rendered=z;
+        if(d._vis&&Math.abs(d._rendered-st.zoom)>0.001) _roPdfRender(d);
+      },function(err){
+        d._busy=0;
+        if(err&&err.name==='RenderingCancelledException')return;
+        d._rendered=z;
+        if(!d.querySelector('.ro-pdf-err')){
+          var m=document.createElement('div'); m.className='ro-pdf-err';
+          m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;';
+          m.textContent=TF('无法打开该 PDF：{0}', (err&&err.message)||String(err));
+          d.appendChild(m);
+        }
+      });
+    }).catch(function(err){
+      d._busy=0;
+      if(!d.querySelector('.ro-pdf-err')){
+        var m2=document.createElement('div'); m2.className='ro-pdf-err';
+        m2.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;';
+        m2.textContent=TF('无法打开该 PDF：{0}', (err&&err.message)||String(err));
+        d.appendChild(m2);
+      }
+    });
+  }
+  function _roPdfZoom(z){
+    var st=_MDE_RO; if(!st.on)return;
+    var sc=(+z||1)*_RO_PDF_K;
+    for(var i=0;i<st.pdfPages.length;i++){
+      var d=st.pdfPages[i];
+      var w=Math.max(1,Math.round(d._w1*sc)), h=Math.max(1,Math.round(d._h1*sc));
+      d.style.width=w+'px'; d.style.height=h+'px';
+      if(d._vis){ _roPdfRender(d); }
+      else if(d._rendered&&Math.abs(d._rendered-z)>0.001&&!d._busy){
+        try{ d.innerHTML=''; }catch(e){}
+        d._rendered=0;
+      }
+    }
+  }
+  document.getElementById('roPdfPrev').addEventListener('click',function(){ _roPdfGo(_MDE_RO.pdfCur-1); });
+  document.getElementById('roPdfNext').addEventListener('click',function(){ _roPdfGo(_MDE_RO.pdfCur+1); });
+  document.getElementById('roPdfPg').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); var n=parseInt(String(this.value||'').replace(/[^0-9]/g,''),10); if(n)_roPdfGo(n); }
+  });
+  document.getElementById('roPdfPg').addEventListener('blur',function(){
+    var n=parseInt(String(this.value||'').replace(/[^0-9]/g,''),10);
+    if(n)_roPdfGo(n); else this.value=String(_MDE_RO.pdfCur||1);
+  });
+
+  /* ---- 图片：blob URL + <img>（SVG 走 img，不内联、不执行脚本） ---- */
+  function _roImg(p,tk){
+    var st=_MDE_RO; st.kind='img';
+    return _roFetch(p).then(function(r){ return r.blob(); }).then(function(blob){
+      if(tk!==st.token||!st.on)return;
+      st.url=URL.createObjectURL(blob); st.imgSize=blob.size;
+      return new Promise(function(res,rej){
+        var img=new Image();
+        img.onload=function(){
+          if(tk!==st.token||!st.on){ res(); return; }
+          st.imgW=img.naturalWidth||img.width||1;
+          st.imgH=img.naturalHeight||img.height||1;
+          var body=document.getElementById('roBody'); body.innerHTML='';
+          var wrap=document.createElement('div'); wrap.className='ro-img-wrap';
+          wrap.appendChild(img); body.appendChild(wrap);
+          var info=document.getElementById('roInfo');
+          if(info) info.textContent=st.imgW+' × '+st.imgH+' px · '+_roFmtSize(st.imgSize);
+          _roInitZoom();
+          res();
+        };
+        img.onerror=function(){ rej(new Error('decode')); };
+        img.src=st.url;
+      });
+    }).catch(function(e){
+      if(tk!==st.token||!st.on)return;
+      _roFail(TF('无法打开该图片：{0}', (e&&e.message)||String(e)), p);
+    });
+  }
+
   /* 初始文件指示：无 URL 时缓存内容对应最近一条记录（v3.5.0：空白页签保持 newDoc 的「未命名」） */
   (function(){
     if(_hasBlankParam) return;
@@ -13836,7 +14539,10 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       var d=ev.data||{};
       if(d.type==='mde:focus'){
         try{ window.focus(); }catch(e){}
-        try{ editor.focus(); }catch(e){}
+        try{
+          if(_MDE_RO&&_MDE_RO.on){ var rl=document.getElementById('roLayer'); if(rl) rl.focus(); }
+          else editor.focus();
+        }catch(e){}
       }
     });
     document.addEventListener('keydown',function(e){
@@ -13870,11 +14576,12 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function tabReport(){
     if(!_MDE_TAB_ID) return;
     var sf=document.getElementById('statFile');
+    var ro=!!(_MDE_RO&&_MDE_RO.on);
     var st={type:'mde:state',tabId:_MDE_TAB_ID,
-      title:(sf&&sf.textContent)||'',
-      path:currentFile||null,
-      dirty:!!(typeof dirty!=='undefined'&&dirty),
-      readonly:false};
+      title:ro?(_MDE_RO.name||''):((sf&&sf.textContent)||''),
+      path:ro?(_MDE_RO.path||null):(currentFile||null),
+      dirty:ro?false:!!(typeof dirty!=='undefined'&&dirty),
+      readonly:ro};
     var sig=st.title+'|'+(st.path||'')+'|'+(st.dirty?'1':'0')+'|'+(st.readonly?'1':'0');
     if(sig===_tabLastSig) return;
     _tabLastSig=sig;

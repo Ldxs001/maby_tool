@@ -12,6 +12,42 @@
 
 ---
 
+## v3.6.0（2026-12-24）
+
+**本次改动：只读打开——同一编辑器、同一页签内可直接只读查看 docx / xlsx / xls / xlsb / ods / csv / pdf 与图片；写入类按钮置灰，新增只读二进制接口 `/api/ref`，查看库全部本地内置**
+
+**新增**
+
+- **只读查看层**：打开清单内格式时，当前页签进入只读层 `#roLayer`（覆盖编辑区、预览与大纲，工具栏保留），顶部操作条显示文件名、「只读」徽标、缩放控件（适应宽度 / − / 百分比 / ＋ / 1:1）与「用系统程序打开」；状态栏显示「只读：<文件名>」；页签上报 `readonly:true` 且不带未保存标记，页签管理浮窗该行显示「只读」徽标。点「新建」或再打开 md / smd / smdm / txt 即回到编辑层；只读层与编辑层同属一个页签，切走再切回保持原状。
+- **支持格式**：`.docx`（docx-preview 版式渲染：页面、段落、表格、图片、页眉页脚）；`.xlsx` `.xls` `.xlsb` `.ods` `.csv`（SheetJS 解析后自绘只读表格：多工作表标签切换、合并单元格 colspan/rowspan、列宽、公式显示计算值，单元格文本一律 `textContent` 进 DOM）；`.pdf`（pdf.js 逐页 canvas 连续滚动、`IntersectionObserver` 懒渲染、上一页/下一页/页码跳转、缩放重绘）；图片 `.png` `.jpg` `.jpeg` `.gif` `.webp` `.bmp` `.svg` `.ico`（原生 `<img>`，SVG 不作为内联 DOM、不执行脚本，操作条显示像素尺寸与文件大小）。
+- **写入类按钮置灰**：只读层下格式化组 `#fmtBtns`、保存 `#btnSave` 与保存 ▾、导出 `#btnExportHtml` 与导出 ▾、打印 `#btnExportPaged` 与打印 ▾，以及配置 ▾ 中的「排版设置」「run 库」置灰（`disabled` + 半透明 + 提示「只读文档不可用」）；`Ctrl+S` 被拦下并提示「只读文档不可保存」。新建 ▾、页签 ▾、打开 ▾、分屏 ▾、配置其余项保持可用。
+- **不支持格式明确提示**：`.doc` `.dot` `.ppt` `.pptx` `.xlsm` `.tif` `.tiff` `.rtf` `.odt` `.epub` 等打开时不切换文档，toast 提示「不支持只读打开 <文件名>（该格式暂不支持）」并带「用系统程序打开」动作按钮。
+- **本地查看库**：`viewers/` 内置 docx-preview 0.4.1、JSZip 3.10.1、SheetJS CE 0.20.3、pdfjs-dist 6.5.438（`pdf.min.mjs`、`pdf.worker.min.mjs`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/`），断网可用；按格式懒加载（首次进入对应格式才插 `<script>` 或 `import()`），未打开只读格式的页签不引入这份体积。`LICENSES/` 新增四份许可，`docs/版权与开源组件声明.md` 补齐中英文表格与要点。
+- **新增接口**：`GET /api/ref?path=…` 按扩展名白名单返回只读二进制与 MIME（`Cache-Control: no-store`、`X-Content-Type-Options: nosniff`，不加 CORS；缺参/非白名单 400、不存在 404、超过 200MB 413；不写盘、不清理资产、不更新最近目录）；`GET /api/open-path?path=…` 仅对存在且扩展名在白名单内的文件调用系统默认程序。
+
+**变更**
+
+- **打开分流**：`openFileNative`、`loadFromUrl`（外部传参 `?file=`）、最近文件清单统一按扩展名判定——`.md` `.smd` `.smdm` `.txt` 走原编辑路径（行为不变）；只读清单进入 `enterReadOnly`；`.doc` / `.pptx` 等走提示。只读文件不走 `/api/file`（该接口打开即清理资产并写盘），不写草稿、批注、元数据与最近文件；不产生 `.assets` 或 `.mde` 目录。
+- **文件对话框**：`_pickfile.py` 新增 `mode="doc"` 过滤组（Markdown 与文本 / 只读查看 / 所有文件）与标题，前端「打开」按钮请求带 `mode=doc`。
+- **自动落盘与草稿**：只读层下自动落盘计时器与草稿写入直接跳过；只读文档 `dirty` 恒为 `false`，页签关闭一次点击即关。
+- **静态资源**：`/static` 的 MIME 表补 `.mjs`（`text/javascript`）、`.wasm`（`application/wasm`）、`.bcmap`、`.pfb`（`application/octet-stream`）；pdf.js 的 worker、CMap、标准字体、wasm 与 ICC 均指向 `/static/viewers/pdfjs/`。
+- **服务端版本**：`MD_SERVER_VERSION` 160 → 161。
+- **打包**：安装器 `DIST_DIRS` 新增 `viewers`（exe 与 MSIX 复用同一清单）。
+
+**测试**
+
+- 新增 `_test_readonly.py`（Playwright，进程内空闲端口；夹具由 `_gen_ro_fixtures.py` 与 `_gen_ro_sheets.cjs` 生成）：docx 渲染与置灰集合、xlsx 双表切换与合并单元格 colspan、xls / xlsb / ods / csv（分号、引号、BOM）、pdf canvas 尺寸/总页数/缩放重绘/翻页、png 与 svg（脚本不执行）、`.doc` 提示与文档不变、`.txt` 仍可编辑、只读转编辑、只读不改磁盘（哈希与 mtime、无 `/api/file` 调用、无新增文件）、`/api/ref` 200/400/404/413 与响应头、`/static` MIME、壳页只读页签浮窗徽标与一次关闭，65/65 PASS。
+- 回归全 PASS：`_test_tabs.py` 53/53、`_test_parser_sync.py`（core 逐字节一致）、`md-parser.test.cjs` 140/140、`_test_table_merge.py` 41/41、`_test_table_align.py` 34/34、`_test_table_split.py` 8/8、`_test_lint_diag.py` 27/27、`_test_version.py` 13/13、`_test_docx_export.py` 47/47（内置运行时）。
+
+**说明**
+
+- `docs/MDEditor 实操手册.md` 新增「只读打开」节（清单、操作条、置灰范围、系统程序打开、限制与不做的格式）；`docs/MDEditor 快速手册.md` 速查表新增一行。
+- `README.md` 当前版本同步为 v3.6.0（2026-12-24），文件清单补 `viewers/`，特性段与文件选择说明同步。
+- `docs/商店更新说明.md` 本次更新换为 v3.6.0 中英文，v3.5.0 段归档。
+- 已知限制：单表显示超过 5,000 行或 200 列时截断并提示（总单元格数上限 120,000）；docx 的 SmartArt、嵌入对象等复杂结构不支持，渲染失败时页内给出提示与「用系统程序打开」；加密或损坏的 PDF 同样页内报错；只读库为首屏后按需加载，首次打开某种格式时有一瞬加载过程；拖拽、粘贴文件到编辑区与 low runner 数据池行为不变。
+
+---
+
 ## v3.5.0（2026-12-24）
 
 **本次改动：多页签——工具栏新增独立「页签▾」按钮、页签管理浮窗、Alt+←/→ 切换、关页签两次点击确认与关窗守卫；「新建」按钮原样不动**

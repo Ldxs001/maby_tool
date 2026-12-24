@@ -27,7 +27,7 @@ SMOKE_REPORT = os.path.join(tempfile.gettempdir(), "md_setup_smoke_report.txt")
 
 # dist checklist minimum set (sections 1+2+3+4). Keep in sync with docs checklist.
 DIST_DIRS = ["python", "katex", "pagedjs", "LICENSES",
-             "mermaid", "viz", "wavedrom", "vega", "docxdeps"]
+             "mermaid", "viz", "wavedrom", "vega", "docxdeps", "viewers"]
 # v2.45.0 三份文档各司其职：
 #   快速手册.md   = 无路径启动的默认文档（一页速查，中英对照）
 #   实操手册.md   = 原「使用指南」改名（完整语法，可改可练）

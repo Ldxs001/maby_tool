@@ -60,12 +60,19 @@ def pick_file(init_dir="", mode=""):
         except Exception:
             ofn.hwndOwner = None
         # mode=template：只挑母版（导入母版库用），标题与过滤都收窄；
+        # mode=doc：v3.6.0 只读打开——Markdown 与文本 / 只读查看 / 所有文件；
         # 其余走原来的 Markdown 口径，只是把 .smdm 一并列进首项。
         if mode == "template":
             ofn.lpstrFilter = ("母版 (*.smdm;*.smd)\0*.smdm;*.smd\0"
                                "所有文件 (*.*)\0*.*\0\0")
             ofn.lpstrTitle = "选择要导入的母版"
             ofn.lpstrDefExt = "smdm"
+        elif mode == "doc":
+            ofn.lpstrFilter = ("Markdown 与文本 (*.md;*.smd;*.smdm;*.txt)\0*.md;*.smd;*.smdm;*.txt\0"
+                               "只读查看 (*.docx;*.xlsx;*.xls;*.xlsb;*.ods;*.csv;*.pdf;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp;*.svg;*.ico)\0*.docx;*.xlsx;*.xls;*.xlsb;*.ods;*.csv;*.pdf;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp;*.svg;*.ico\0"
+                               "所有文件 (*.*)\0*.*\0\0")
+            ofn.lpstrTitle = "打开文档（Markdown 可编辑；表格 / PDF / 图片只读查看）"
+            ofn.lpstrDefExt = "md"
         else:
             ofn.lpstrFilter = ("Markdown (*.md;*.smd;*.smdm)\0*.md;*.smd;*.smdm\0"
                                "Markdown (*.md)\0*.md\0"

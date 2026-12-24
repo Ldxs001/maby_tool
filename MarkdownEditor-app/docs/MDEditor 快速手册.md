@@ -39,6 +39,7 @@
 | `合并16联{3,1:4,1}` | 合并单元格：第 3 行第 1 列到第 4 行第 1 列；标记可写区域内任意格 · Merge cells `{r1,c1:r2,c2}` |
 | `:--` `--:` `:--:`　`-t-` `-m-` `-b-` | 列对齐：水平 左/中/右，垂直 上/中/下（`:-m-:` 两者兼得）；写对齐须恰好两横 · Column align, two dashes exactly |
 | 工具栏「页签」▾ | 新建独立页签；▾ 开页签管理浮窗（跳转 / 关闭）；`Alt+←/→` 切换 · Tabs: new tab, manager panel, Alt+arrows |
+| 「打开」选 docx / xlsx / xls / xlsb / ods / csv / pdf / 图片 | 同一页签内只读查看（写入按钮置灰；点「新建」或打开 md 回编辑层）· Read-only view in the same tab |
 | `@@ begin fill {50\|50}` … `@@ end fill` | 分栏并排，2~4 栏，比例和 =100 · Side-by-side columns |
 | `@@ begin full{t}` … `@@ end full` | 独占一页，打印时前后断页 · Own page on print |
 | `@@ blank{n}` | 恰好 n 行空白，与段距不叠加 · Exact blank space |
