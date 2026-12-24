@@ -50,7 +50,7 @@ DIST_RUNS = sorted(f for f in os.listdir(_RUNS_SRC)
 if not DIST_RUNS:
     raise SystemExit("FAIL no run library files found in %s" % _RUNS_SRC)
 _MAIL_SEED = "_report_mail.txt"   # 举报收件邮箱种子（不入库，随包分发）
-DIST_FILES = ["md_launch.pyw", "_md_run.py", "md_server.py", "markdown-editor.html",
+DIST_FILES = ["md_launch.pyw", "_md_run.py", "md_server.py", "markdown-editor.html", "shell.html",
               "md-editor.ico", "uninstall-md.ico", "llm_client.py", "web_search.py",
               "rag_client.py", "_smd.py", "md_assets.py", "_splash.py",
               "_pickdir_modern.py", "_pickfile.py", "_picksave.py",

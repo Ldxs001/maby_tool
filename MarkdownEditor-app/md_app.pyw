@@ -256,6 +256,12 @@ def _head_pages(pdf_path, heads, toc_pages=0):
     return res
 
 
+# v3.5.0 多页签关窗守卫：壳页 shell.html 把「无路径且未保存的页签数」推上来，
+# 点窗口 X（on_closing）时若 > 0 则取消关闭，由前端右下角 toast 走两次点击确认
+# （用户定案 A：只拦真正会丢的未命名未保存页签；已保存文件靠按路径草稿恢复）。
+_TAB_GUARD = {"n": 0, "force": False}
+
+
 class Api:
     """供前端通过 window.pywebview.api.* 直接调用。"""
 
@@ -1012,7 +1018,16 @@ class Api:
             pass
         return True
 
+    def set_tab_guard(self, n=0):
+        """壳页推送「无路径且未保存的页签数」（关窗守卫用）。"""
+        try:
+            _TAB_GUARD["n"] = int(n or 0)
+        except Exception:
+            _TAB_GUARD["n"] = 0
+        return True
+
     def close_app(self):
+        _TAB_GUARD["force"] = True   # 用户已在 toast 里二次确认「仍要关闭」：放行 on_closing
         threading.Thread(target=self._shutdown, daemon=True).start()
         return True
 
@@ -1032,6 +1047,17 @@ def on_closing():
             save_window_size(w.width, w.height)
     except Exception:
         pass
+    # v3.5.0 多页签：有「未命名且未保存」页签时拦下关闭，让前端 toast 二次确认
+    if _TAB_GUARD["n"] > 0 and not _TAB_GUARD["force"]:
+        try:
+            w = webview.windows[0] if webview.windows else None
+            if w is not None:
+                threading.Thread(
+                    target=lambda: w.evaluate_js("window.__mdeAskClose&&window.__mdeAskClose()"),
+                    daemon=True).start()
+        except Exception as e:
+            log("closing guard err: %s" % e)
+        return False
 
 
 def _install_hang_watchdog():
@@ -1089,7 +1115,7 @@ def main():
     import webview
     api = Api()
     w, h = load_window_size()
-    win = webview.create_window("MDEditor", "http://127.0.0.1:%d/%s" % (PORT, q),
+    win = webview.create_window("MDEditor", "http://127.0.0.1:%d/shell%s" % (PORT, q),
                                 width=w, height=h, min_size=(900, 600),
                                 js_api=api)
     api.window = win

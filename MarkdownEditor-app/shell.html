@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later). -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDEditor</title>
+<style>
+  /* 与 markdown-editor.html 同名的主题变量与同值底色：切换页签时区域不闪 */
+  :root{
+    --bg:#1a1a1c; --panel:#212124; --text:#e6e6e8; --muted:#8a8a90;
+    --border:#33333a; --accent:#7aa2f7; --accent-soft:rgba(122,162,247,.14);
+    --danger:#e5534b;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  body.light{
+    --bg:#f7f6f3; --panel:#ffffff; --text:#2b2b2e; --muted:#9a978f;
+    --border:#e6e3dc; --accent:#4a6cf7; --accent-soft:rgba(74,108,247,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--sans);
+    font-size:13px; overflow:hidden; -webkit-font-smoothing:antialiased;
+  }
+  #tabHost{position:fixed; inset:0;}
+  .tab-frame{
+    position:absolute; inset:0; width:100%; height:100%;
+    border:0; background:var(--bg); display:none;
+  }
+  .tab-frame.on{display:block;}
+
+  /* 页签管理浮窗：半透明、可拖、可关（非模态） */
+  #tabFloat{
+    position:fixed; left:24px; top:64px; width:268px;
+    max-height:min(64vh,460px); display:flex; flex-direction:column;
+    background:rgba(33,33,36,.78); color:var(--text);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--border); border-radius:12px;
+    box-shadow:0 12px 32px rgba(0,0,0,.38);
+    z-index:50; overflow:hidden;
+  }
+  body.light #tabFloat{background:rgba(255,255,255,.82); box-shadow:0 12px 32px rgba(0,0,0,.14);}
+  #tabFloat[hidden]{display:none;}
+  .tf-head{
+    display:flex; align-items:center; gap:6px; padding:8px 10px 6px;
+    cursor:move; user-select:none; flex:0 0 auto;
+  }
+  .tf-head .tf-title{flex:1 1 auto; font-weight:600; font-size:12.5px; letter-spacing:.3px;}
+  .tf-x{
+    flex:0 0 auto; background:transparent; color:var(--muted);
+    border:1px solid transparent; border-radius:6px; padding:1px 7px;
+    font:inherit; font-size:13px; line-height:1.4; cursor:pointer;
+  }
+  .tf-x:hover{color:var(--text); border-color:var(--border);}
+  #tfList{flex:1 1 auto; overflow:auto; padding:2px 6px 6px; min-height:0;}
+  .tf-row{
+    display:flex; align-items:center; gap:6px; padding:6px 8px;
+    border-radius:8px; cursor:pointer; border:1px solid transparent;
+    font-size:12.5px;
+  }
+  .tf-row:hover{background:var(--accent-soft);}
+  .tf-row.cur{background:var(--accent-soft); border-color:var(--accent);}
+  .tf-name{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tf-dot{flex:0 0 auto; color:var(--accent); font-size:10px; line-height:1;}
+  .tf-ro{
+    flex:0 0 auto; font-size:10px; line-height:1.5; padding:0 4px;
+    border:1px solid var(--border); border-radius:4px; color:var(--muted);
+  }
+  .tf-close{
+    flex:0 0 auto; background:transparent; color:var(--muted);
+    border:1px solid var(--border); border-radius:6px; padding:1px 8px;
+    font:inherit; font-size:11.5px; line-height:1.6; cursor:pointer;
+    white-space:nowrap;
+  }
+  .tf-close:hover{color:var(--text); border-color:var(--accent);}
+  .tf-close.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
+  .tf-foot{padding:6px 8px 8px; border-top:1px solid var(--border); flex:0 0 auto;}
+  #tfNew{
+    width:100%; background:transparent; color:var(--text);
+    border:1px dashed var(--border); border-radius:8px; padding:6px;
+    font:inherit; font-size:12.5px; cursor:pointer;
+  }
+  #tfNew:hover{border-color:var(--accent); background:var(--accent-soft);}
+
+  /* toast（与编辑器右下角同款；关窗确认用） */
+  #mdToast{
+    position:fixed; right:14px; bottom:48px; z-index:99999;
+    display:flex; flex-direction:column; gap:8px; pointer-events:none;
+    max-width:min(420px,44vw);
+  }
+  .md-toast{
+    display:flex; align-items:flex-start; gap:8px;
+    background:var(--panel); color:var(--text);
+    border:1px solid var(--border); border-radius:8px; padding:9px 12px;
+    box-shadow:0 6px 20px rgba(0,0,0,.22); font-size:12.5px; line-height:1.55;
+    word-break:break-word; white-space:pre-wrap; pointer-events:auto;
+  }
+  .md-toast::before{
+    content:''; flex:0 0 8px; width:8px; height:8px; border-radius:50%;
+    margin-top:5px; background:var(--accent);
+  }
+  .md-toast.err::before{background:#e5534b;}
+  .md-toast-act{
+    flex:0 0 auto; align-self:center; margin-left:2px; padding:1px 9px;
+    font-size:11.5px; cursor:pointer; background:transparent; color:var(--accent);
+    border:1px solid var(--border); border-radius:5px; font-family:inherit;
+    white-space:nowrap;
+  }
+  .md-toast-act:hover{border-color:var(--accent);}
+  .md-toast-act.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
+</style>
+</head>
+<body>
+<div id="tabHost"></div>
+
+<div id="tabFloat" hidden role="dialog" aria-label="Tabs">
+  <div class="tf-head" id="tfHead">
+    <span class="tf-title" id="tfTitle">页签</span>
+    <button class="tf-x" id="tfClose" title="关闭浮窗">×</button>
+  </div>
+  <div id="tfList" role="listbox"></div>
+  <div class="tf-foot"><button id="tfNew">+ 新建页签</button></div>
+</div>
+
+<div id="mdToast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var THEME_KEY='md-editor-theme', LANG_KEY='md-editor-lang', FLOAT_KEY='md-tab-float';
+
+  /* ── 文案（壳自身的中英表；编辑器文案由各 iframe 自己翻） ── */
+  var TXT={
+    zh:{tabs:'页签', newTab:'+ 新建页签', floatTip:'关闭浮窗', closeTab:'关闭页签',
+        confirm:'确认关闭？', untitled:'未命名', loading:'加载中…', ro:'只读', unsaved:'未保存',
+        askClose:'{0} 个页签未保存：{1}。未保存内容将丢失', stayClose:'仍要关闭', confirmClose:'确认关闭？'},
+    en:{tabs:'Tabs', newTab:'+ New tab', floatTip:'Close panel', closeTab:'Close tab',
+        confirm:'Close?', untitled:'Untitled', loading:'Loading…', ro:'Read-only', unsaved:'Unsaved',
+        askClose:'{0} unsaved tab(s): {1}. Unsaved content will be lost', stayClose:'Close anyway', confirmClose:'Confirm close?'}
+  };
+  var _lang='zh';
+  function t(k){ return (TXT[_lang]&&TXT[_lang][k]) || TXT.zh[k] || k; }
+  function tf(k){ var a=arguments, s=t(k); for(var i=1;i<a.length;i++){ s=s.replace('{'+ (i-1) +'}', String(a[i])); } return s; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function $(id){ return document.getElementById(id); }
+
+  /* ── 启动 boot：与 markdown-editor.html 的 ui-boot IIFE 同源（壳先于所有 iframe 执行，故内嵌页跳过）
+        服务端 ui-settings.json 全量 → 回放 localStorage；写入经 _uiPost 增量合并 ── */
+  function _uiRemoteGetAll(){
+    try{
+      var x=new XMLHttpRequest();
+      x.open('GET','/api/ui-settings',false);
+      x.send(null);
+      if(x.status===200){
+        var j=JSON.parse(x.responseText||'{}');
+        return (j&&j.ok&&j.data)||null;
+      }
+    }catch(e){}
+    return null;
+  }
+  function _uiPost(obj){
+    try{
+      fetch('/api/ui-settings',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(obj)}).catch(function(){});
+    }catch(e){}
+  }
+  function lsSet(k,v){ try{localStorage.setItem(k,v);}catch(e){} _uiPost((function(){var o={};o[k]=v;return o;})()); }
+
+  (function boot(){
+    var r=_uiRemoteGetAll();
+    if(!r) return;
+    for(var k in r){ try{ localStorage.setItem(k,r[k]); }catch(e){} }
+  })();
+
+  function applyTheme(){
+    var t=null; try{ t=localStorage.getItem(THEME_KEY); }catch(e){}
+    if(t==='light') document.body.classList.add('light'); else document.body.classList.remove('light');
+  }
+  function refreshLang(){
+    var l=null; try{ l=localStorage.getItem(LANG_KEY); }catch(e){}
+    _lang=(l==='en')?'en':'zh';
+    try{
+      $('tfTitle').textContent=t('tabs');
+      $('tfClose').title=t('floatTip');
+      $('tfNew').textContent=t('newTab');
+    }catch(e){}
+  }
+
+  /* ── 页签模型：壳只存元数据，正文/撤销栈/选区等全在各 iframe 内存里 ── */
+  var tabs=[], activeId=null, seq=0;
+  var closingId=null, closingTimer=null;
+
+  function tabById(id){ for(var i=0;i<tabs.length;i++) if(tabs[i].id===id) return tabs[i]; return null; }
+  function tabIndex(id){ for(var i=0;i<tabs.length;i++) if(tabs[i].id===id) return i; return -1; }
+  function normTitle(s){
+    s=String(s||'').trim();
+    if(!s) return t('untitled');
+    if(s==='未命名.md'||s==='Untitled.md'||s==='未命名'||s==='Untitled') return t('untitled');
+    return s;
+  }
+  function frameOf(tb){ return tb && tb.el; }
+  function post(tb,msg){ try{ tb.el.contentWindow.postMessage(msg, location.origin); }catch(e){} }
+
+  function createTab(opts){
+    opts=opts||{};
+    var id='t'+(++seq)+'_'+Date.now().toString(36);
+    var fr=document.createElement('iframe');
+    fr.className='tab-frame';
+    fr.setAttribute('data-tab',id);
+    fr.setAttribute('title','MDEditor');
+    var q='?tab='+encodeURIComponent(id);
+    if(opts.file){ q+='&file='+encodeURIComponent(opts.file); }
+    else if(opts.blank){ q+='&blank=1'; }
+    fr.src='/'+q;
+    $('tabHost').appendChild(fr);
+    var tab={id:id, el:fr, title:t('loading'), path:opts.file||null,
+             dirty:false, readonly:false, ready:false};
+    tabs.push(tab);
+    if(opts.activate!==false) activateTab(id);
+    else { renderFloat(); syncGuard(); }
+    return tab;
+  }
+
+  function activateTab(id){
+    var tb=tabById(id); if(!tb) return;
+    activeId=id;
+    for(var i=0;i<tabs.length;i++){
+      if(tabs[i].id===id) tabs[i].el.classList.add('on');
+      else tabs[i].el.classList.remove('on');
+    }
+    updateDocTitle();
+    renderFloat();
+    post(tb,{type:'mde:focus'});
+  }
+  function updateDocTitle(){
+    var tb=tabById(activeId);
+    var nm=tb?tb.title:'';
+    document.title=(nm&&nm!==t('loading'))?('MDEditor - '+nm):'MDEditor';
+  }
+  function switchBy(delta){
+    if(!tabs.length) return;
+    var i=tabIndex(activeId); if(i<0) i=0;
+    var n=tabs.length;
+    var j=((i+delta)%n+n)%n;
+    activateTab(tabs[j].id);
+  }
+  function addBlank(){ createTab({blank:true}); }
+
+  /* 关页签：干净一次关；脏页签走两次点击确认（第一次变红「确认关闭？」，3 秒超时复原） */
+  function closeTab(id){
+    var tb=tabById(id); if(!tb) return;
+    var i=tabIndex(id); if(i<0) return;
+    var wasActive=(id===activeId);
+    tabs.splice(i,1);
+    try{ tb.el.src='about:blank'; }catch(e){}
+    try{ tb.el.parentNode.removeChild(tb.el); }catch(e){}
+    if(closingId===id){ closingId=null; if(closingTimer){ clearTimeout(closingTimer); closingTimer=null; } }
+    if(!tabs.length){ activeId=null; createTab({blank:true}); return; }
+    if(wasActive) activateTab(tabs[Math.min(i,tabs.length-1)].id);
+    else { renderFloat(); syncGuard(); }
+  }
+  function requestClose(id){
+    var tb=tabById(id); if(!tb) return;
+    if(tb.dirty){
+      if(closingId===id){ closeTab(id); return; }
+      closingId=id;
+      if(closingTimer) clearTimeout(closingTimer);
+      closingTimer=setTimeout(function(){ closingId=null; closingTimer=null; renderFloat(); },3000);
+      renderFloat();
+      return;
+    }
+    closeTab(id);
+  }
+
+  function renderFloat(){
+    var box=$('tfList'); if(!box) return;
+    var html='';
+    for(var i=0;i<tabs.length;i++){
+      var tb=tabs[i];
+      var cur=(tb.id===activeId)?' cur':'';
+      var conf=(tb.id===closingId);
+      var dot=tb.dirty?'<span class="tf-dot" title="'+esc(t('unsaved'))+'">●</span>':'';
+      var ro=tb.readonly?'<span class="tf-ro">'+esc(t('ro'))+'</span>':'';
+      html+='<div class="tf-row'+cur+'" data-tab="'+tb.id+'" role="option" aria-current="'+(cur?'true':'false')+'">'
+          +'<span class="tf-name">'+esc(tb.title||t('untitled'))+'</span>'+ro+dot
+          +'<button class="tf-close'+(conf?' danger':'')+'" data-tab="'+tb.id+'" title="'+esc(conf?t('confirm'):t('closeTab'))+'">'
+          +esc(conf?t('confirm'):'×')+'</button></div>';
+    }
+    box.innerHTML=html;
+  }
+
+  $('tfList').addEventListener('click',function(ev){
+    var tg=ev.target;
+    var btn=tg&&tg.closest?tg.closest('.tf-close'):null;
+    if(btn){ ev.stopPropagation(); requestClose(btn.getAttribute('data-tab')); return; }
+    var row=tg&&tg.closest?tg.closest('.tf-row'):null;
+    if(row){ activateTab(row.getAttribute('data-tab')); }
+  });
+  $('tfNew').addEventListener('click',function(){ addBlank(); });
+  $('tfClose').addEventListener('click',function(){ $('tabFloat').hidden=true; });
+
+  function toggleFloat(){
+    var f=$('tabFloat');
+    f.hidden=!f.hidden;
+    if(!f.hidden){ clampFloat(); }
+  }
+
+  /* 浮窗拖动 + 位置持久化（md-tab-float：{x,y}；随 ui-settings 落盘） */
+  function clampFloat(){
+    var f=$('tabFloat'); if(f.hidden) return;
+    var r=f.getBoundingClientRect();
+    var x=parseFloat(f.style.left); if(isNaN(x)) x=r.left;
+    var y=parseFloat(f.style.top); if(isNaN(y)) y=r.top;
+    var maxX=Math.max(0,window.innerWidth-r.width);
+    var maxY=Math.max(0,window.innerHeight-r.height);
+    x=Math.max(0,Math.min(x,maxX)); y=Math.max(0,Math.min(y,maxY));
+    f.style.left=x+'px'; f.style.top=y+'px';
+  }
+  function saveFloatPos(){
+    var f=$('tabFloat');
+    var x=parseFloat(f.style.left), y=parseFloat(f.style.top);
+    if(isNaN(x)||isNaN(y)) return;
+    lsSet(FLOAT_KEY, JSON.stringify({x:Math.round(x),y:Math.round(y)}));
+  }
+  (function initFloatPos(){
+    var p=null; try{ p=JSON.parse(localStorage.getItem(FLOAT_KEY)||'null'); }catch(e){}
+    var f=$('tabFloat');
+    if(p&&isFinite(p.x)&&isFinite(p.y)){ f.style.left=Math.max(0,p.x)+'px'; f.style.top=Math.max(0,p.y)+'px'; }
+  })();
+  (function(){
+    var head=$('tfHead'), drag=null;
+    head.addEventListener('pointerdown',function(ev){
+      if(ev.target&&ev.target.closest&&ev.target.closest('button')) return;
+      if(ev.button!==undefined&&ev.button!==0) return;
+      var f=$('tabFloat'); var r=f.getBoundingClientRect();
+      drag={dx:ev.clientX-r.left, dy:ev.clientY-r.top, id:ev.pointerId};
+      try{ head.setPointerCapture(ev.pointerId); }catch(e){}
+      ev.preventDefault();
+    });
+    head.addEventListener('pointermove',function(ev){
+      if(!drag) return;
+      var f=$('tabFloat'); var r=f.getBoundingClientRect();
+      var x=ev.clientX-drag.dx, y=ev.clientY-drag.dy;
+      x=Math.max(0,Math.min(x,Math.max(0,window.innerWidth-r.width)));
+      y=Math.max(0,Math.min(y,Math.max(0,window.innerHeight-r.height)));
+      f.style.left=x+'px'; f.style.top=y+'px';
+    });
+    function endDrag(){
+      if(!drag) return;
+      drag=null; saveFloatPos();
+    }
+    head.addEventListener('pointerup',endDrag);
+    head.addEventListener('pointercancel',endDrag);
+  })();
+  window.addEventListener('resize',function(){ clampFloat(); });
+
+  /* ── iframe 消息协议（同源；targetOrigin=location.origin） ── */
+  window.addEventListener('message',function(ev){
+    if(ev.origin!==location.origin) return;
+    var d=ev.data||{};
+    if(typeof d.type!=='string'||d.type.indexOf('mde:')!==0) return;
+    var tb=null;
+    for(var i=0;i<tabs.length;i++){ if(tabs[i].el.contentWindow===ev.source){ tb=tabs[i]; break; } }
+    if(d.type==='mde:new-tab'){ addBlank(); return; }
+    if(d.type==='mde:toggle-float'){ toggleFloat(); return; }
+    if(d.type==='mde:switch'){ switchBy(d.delta===1?1:-1); return; }
+    if(!tb) return;
+    if(d.type==='mde:hello'){
+      if(d.tabId&&d.tabId!==tb.id) return;
+      tb.ready=true;
+      if(tb.id===activeId) post(tb,{type:'mde:focus'});
+      return;
+    }
+    if(d.type==='mde:state'){
+      if(d.tabId&&d.tabId!==tb.id) return;
+      tb.title=normTitle(d.title);
+      tb.path=d.path||null;
+      tb.readonly=!!d.readonly;
+      tb.dirty=(!!d.dirty)&&!tb.readonly;
+      updateDocTitle(); renderFloat(); syncGuard();
+    }
+  });
+
+  /* Alt+←/→ 焦点在壳上（浮窗/壳自身）时也生效；iframe 内的转发为 mde:switch */
+  window.addEventListener('keydown',function(e){
+    if(e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+      e.preventDefault();
+      switchBy(e.key==='ArrowRight'?1:-1);
+    }
+  },true);
+
+  /* 全局设置（主题/语言）随 storage 事件同步到壳自身 */
+  window.addEventListener('storage',function(ev){
+    var k=ev.key;
+    if(k===THEME_KEY) applyTheme();
+    else if(k===LANG_KEY){ refreshLang(); renderFloat(); updateDocTitle(); }
+  });
+
+  /* ── 关窗守卫（v3.5.0 · 用户定案 A）──
+     只拦「无路径且未保存」的页签（真正会丢的；已保存文件靠按路径草稿恢复，不拦）。
+     壳把数量推给后端（Api.set_tab_guard）；点窗口 X 时 md_app.on_closing 若数 >0 →
+     取消关闭并从后台线程调 __mdeAskClose()：右下角 toast + 两次点击确认（沿用既有固定形态）。 */
+  function dirtyUntitled(){
+    var out=[];
+    for(var i=0;i<tabs.length;i++){ var tb=tabs[i]; if(tb.dirty&&!tb.path&&!tb.readonly) out.push(tb); }
+    return out;
+  }
+  function syncGuard(){
+    try{
+      if(window.pywebview&&window.pywebview.api&&window.pywebview.api.set_tab_guard){
+        window.pywebview.api.set_tab_guard(dirtyUntitled().length);
+      }
+    }catch(e){}
+  }
+  window.addEventListener('pywebviewready',function(){ syncGuard(); });
+
+  var _askBtn=null, _askTimer=null, _askArmed=false;
+  window.__mdeAskClose=function(){
+    var list=dirtyUntitled();
+    if(!list.length) return;
+    var names=[]; for(var i=0;i<list.length;i++) names.push(list[i].title||t('untitled'));
+    var msg=tf('askClose', list.length, names.join('、'));
+    var box=$('mdToast');
+    if(!box) return;
+    box.innerHTML='';
+    var d=document.createElement('div');
+    d.className='md-toast err show';
+    d.textContent=msg;
+    var b=document.createElement('button');
+    b.className='md-toast-act';
+    b.textContent=t('stayClose');
+    b.addEventListener('click',function(){
+      if(!_askArmed){
+        _askArmed=true; b.classList.add('danger'); b.textContent=t('confirmClose');
+        if(_askTimer) clearTimeout(_askTimer);
+        _askTimer=setTimeout(function(){
+          _askArmed=false; _askTimer=null;
+          if(b&&b.parentNode){ b.classList.remove('danger'); b.textContent=t('stayClose'); }
+        },3000);
+        return;
+      }
+      _askArmed=false;
+      try{
+        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.close_app){
+          window.pywebview.api.close_app();
+        }
+      }catch(e){}
+    });
+    d.appendChild(b);
+    box.appendChild(d);
+    try{ d.style.opacity='1'; d.style.transform='none'; }catch(e){}
+    setTimeout(function(){ try{ if(d.parentNode) d.parentNode.removeChild(d); }catch(e){} }, 15000);
+  };
+
+  /* 测试/调试钩子：页签快照 */
+  window.__mdeTabs=function(){
+    var out=[];
+    for(var i=0;i<tabs.length;i++){
+      var tb=tabs[i];
+      out.push({id:tb.id,title:tb.title,path:tb.path,dirty:tb.dirty,readonly:tb.readonly,
+                ready:tb.ready,src:tb.el.getAttribute('src')});
+    }
+    return {active:activeId, tabs:out};
+  };
+
+  /* ── 初始化 ── */
+  applyTheme();
+  refreshLang();
+  (function initFirst(){
+    var m=location.search.match(/[?&]file=([^&]+)/);
+    var file=m?decodeURIComponent(m[1]):'';
+    createTab(file?{file:file}:{});
+  })();
+})();
+</script>
+</body>
+</html>

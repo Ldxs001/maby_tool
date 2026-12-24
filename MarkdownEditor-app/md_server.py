@@ -67,7 +67,7 @@ except Exception as _e:
 PORT = int(os.environ.get("MD_PORT") or 18766)  # MD_PORT：多实例/测试隔离用，默认不变
 HERE = os.path.dirname(os.path.abspath(__file__))
 EDITOR_HTML = os.path.join(HERE, "markdown-editor.html")
-MD_SERVER_VERSION = 159  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（159：表格列对齐重写——分隔行只认 :-- / --: / :--: / -t- / -m- / -b- 及其组合，新增 D410；docx 单元格垂直/水平对齐；旧进程须被强杀重开；158：表格合并单元格——docx 导出支持 colspan/rowspan（gridSpan/vMerge），旧进程须被强杀重开；157：run-llm 空数据试跑闸——生成后真跑、报错反馈重写一轮、trial/retried 随响应返回，旧进程须被强杀重开；156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
+MD_SERVER_VERSION = 160  # 每次服务端路由/能力变更时 +1；md_launch 依此自愈换代（160：多页签壳页 /shell——根 / 仍是编辑器单页模式，md_app 与 /open 指向 /shell；159：表格列对齐重写——分隔行只认 :-- / --: / :--: / -t- / -m- / -b- 及其组合，新增 D410；docx 单元格垂直/水平对齐；旧进程须被强杀重开；158：表格合并单元格——docx 导出支持 colspan/rowspan（gridSpan/vMerge），旧进程须被强杀重开；157：run-llm 空数据试跑闸——生成后真跑、报错反馈重写一轮、trial/retried 随响应返回，旧进程须被强杀重开；156：front matter 面板只读化——通道 a 回写移除、列表聚合显示与提示文案换代，旧进程须被强杀重开；155：英文界面补漏——词表、扫描根与三处浮层文案随页面换代，旧进程须被强杀重开；154：内置文档拆三份——快速手册为默认、实操手册改名、图解手册走 /static/docs/ 由 iframe 载入；153：引用块 CSS 生成器收口与导出模板调用；152：@@ blank{break} 的分页 CSS、页数测量镜像与搬页模拟；151：元数据档案锁位在已存在路径补回）
 
 _APP_VERSION = ""       # 缓存：CHANGELOG.md 首个版本号（与 detect_version 同源）
 
@@ -1881,6 +1881,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(200, html, "text/html; charset=utf-8",
                        {"Cache-Control": "no-store"})
             return
+        if u.path in ("/shell", "/shell.html"):
+            # v3.5.0 页签壳页：只装页签列表/浮窗/快捷键/关页签确认；各页签是
+            # 一个指向 / 的 iframe（编辑器本体原样）。根路径 / 仍是编辑器，
+            # 直接打开 / 即单页模式（页签按钮隐藏），既有测试与书签零影响。
+            try:
+                with open(os.path.join(HERE, "shell.html"), "r", encoding="utf-8") as f:
+                    shtml = f.read()
+            except Exception as e:  # pragma: no cover
+                self._send(500, "read shell failed: %s" % e)
+                return
+            self._send(200, shtml, "text/html; charset=utf-8",
+                       {"Cache-Control": "no-store"})
+            return
         if u.path == "/api/convert-mapping":
             # 「导入」界面的默认映射表。左边可改、右边只读——右边是方言标记
             # 和它的呈现形式，属于方言本体，不许用户动。
@@ -2405,9 +2418,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             f = q.get("file", [""])[0]
             v = MD_SERVER_VERSION
             if f:
-                target = "/?file=" + urllib.parse.quote(f) + "&v=%d" % v
+                target = "/shell?file=" + urllib.parse.quote(f) + "&v=%d" % v
             else:
-                target = "/?v=%d" % v
+                target = "/shell?v=%d" % v
             # 先回响应、再异步开浏览器：避免启动器等待超时后重复打开
             self._send(200, "ok")
             _url = "http://127.0.0.1:%d%s" % (PORT, target)

@@ -28,6 +28,7 @@ The interface is bilingual. The small **EN / 中** button in the status bar swit
 | Equations | The **∑** button opens a visual canvas: choose a template (four-corner scripts, fraction, brackets, root, accents), type into its slots and nest structures freely; inserting writes ordinary `$…$` LaTeX, validated before it can reach the document. |
 | Links & files | **Link** opens a dialog with separate text and address fields. **Link ▾** holds *Insert image…* (a network URL or a local file), *Insert local file…* and *Remove link*. Local files are copied into the document's asset folder and appear in the preview with an **Open** button — exactly the same result as pasting the file with Ctrl+V. |
 | Keys | **Config → About & shortcuts** lists every shortcut and lets you rebind it (Ctrl+letter, Ctrl+Shift/Alt+letter, F3); conflicts are refused. Ctrl+B / Ctrl+I are new; Ctrl+Z stays the browser's native undo. |
+| Tabs (v3.5.0) | **页签** button next to 新建 opens a blank tab; its ▾ opens a translucent draggable tab manager (jump, close with two-click confirm); `Alt+←/→` cycles tabs. Each tab is an independent editor; theme, language, view and typesetting are shared. |
 | Language | Status bar **EN / 中**, remembered on this machine. |
 | Offline | KaTeX, Paged.js and the four diagram engines (Mermaid, Graphviz, WaveDrom, Vega-Lite) are bundled; only remote images and links need the network. |
 | Extensions | `@@ begin fill {50\|50}` … `@@ end fill` (columns), `@@ blank{n}` (exact vertical space), `@@ blank{break}` (page break here, page numbers keep running), `@@ begin full` (own page on print), `@@ begin page{noll\|1\|i\|I}` (page-number regions: no numbers / arabic / roman, `{p}` page, `{P}` total, `{N}` pages in this region; `@@ begin font{"Name" 12pt}` … `@@ end font` (block font, size and alignment override — optional `l`/`c`/`r`/`j` token; size in pt, 6–72), `page`+`full`+`font`+`color` can be combined in one block, write `fill` nested), `@@ MDE_…` (Python data points). The cheat sheet at the end carries an English note on every row. |
@@ -36,9 +37,22 @@ The interface is bilingual. The small **EN / 中** button in the status bar swit
 
 左侧是格式区，六组按钮各带一枚小三角 ▾：**H1**（H2~H6、正文）、**B**（斜体 / 删除线 / 下划线 / 行内代码 / 上下标 / 填空线 / 填空格）、**引用**（嵌套 / 取消引用）、**列表**（有序 / 任务）、**链接**（主按钮开窗填链接文字与地址；▾ 里是插入图片… / 插入本地文件… / 取消链接）、**表格**（主按钮开可视化填表窗口；▾ 里是列宽与题注指令）。格式区末尾另有一枚独立的 **∑**，开可视化公式面板。
 
-右侧六槽：**分屏**▾（主按钮切仅编辑 / 分屏 / 仅预览，▾ 里切深浅主题）、**打开**▾（导入外部 Markdown / 最近文件与切换）、**打印**▾（镜像打印）、**导出**▾（主按钮出 HTML，▾ 里 PDF / Word）、**配置**（主按钮＝关于与快捷键；▾ 里排版 / run / AI）、**保存**▾（另存为… / 存为母版）。「新建」右侧的小三角仍管母版库。
+右侧六槽：**分屏**▾（主按钮切仅编辑 / 分屏 / 仅预览，▾ 里切深浅主题）、**打开**▾（导入外部 Markdown / 最近文件与切换）、**打印**▾（镜像打印）、**导出**▾（主按钮出 HTML，▾ 里 PDF / Word）、**配置**（主按钮＝关于与快捷键；▾ 里排版 / run / AI）、**保存**▾（另存为… / 存为母版）。「新建」右侧的小三角仍管母版库。v3.5.0 起「新建▾」之后多了一组「**页签**▾」：点「页签」新建独立空白页签，点 ▾ 开页签管理浮窗（见下方「页签」节）。
 
 「跟随」不再是工具栏按钮：它在**预览栏横栏最左边**，与「参考线」并排，同为勾选框。
+
+## 页签（v3.5.0）
+
+同一个窗口可以同时开多个页签，每个页签是一份独立的编辑器：文档内容、撤销栈、选区、查找、AI 面板、run 结果、元数据、批注与自动落盘计时器都互不影响。
+
+- **新建页签**：工具栏「新建▾」右侧的「**页签**」按钮。点主体新建一个空白页签并切过去（初始化同「新建」：`@@ meta` 两行、光标第 2 行、未保存）。
+- **「新建」与「页签」的区别**：「新建」是在当前页签里原地新建一份文档；「页签」是另开一个空白页签。打开、保存、导出、打印等按钮也都只作用于当前活动页签。
+- **页签管理浮窗**：点「页签」右侧 ▾ 开/关。浮窗半透明、可在窗口内任意拖动（位置会记住）、右上 × 关闭；它不挡编辑区，开着也能正常写。每行一个页签：标题、未保存圆点 `●`、关闭按钮 ×，点行即切过去；底部「+ 新建页签」。
+- **快捷键**：`Alt+←` 上一个页签、`Alt+→` 下一个页签，首尾循环。
+- **关闭页签**：未保存的页签第一次点 × 会变红显示「确认关闭？」，3 秒内再点一次才关（超时自动复原）；已保存的页签一次即可关闭。关掉当前页签会自动切到相邻页签；关掉最后一个页签会自动补一个空白页签。
+- **关窗保护**：点窗口右上 X 时，若还有「没有保存路径且未保存」的页签，窗口不会直接关掉，右下角会提示有几个页签未保存，需要点「仍要关闭」并再确认一次才退出（已保存过路径的页签有草稿兜底，不拦）。
+- **全局设置**：主题、语言、视图、跟随、排版设置、AI 配置、run 库、母版库、最近文件对所有页签共用，在任一页签改动会立刻同步到其它页签。
+- 页签只在应用窗口 / `/shell` 入口下出现；直接用浏览器打开根地址 `/` 是单页模式，工具栏不显示页签按钮，行为与旧版一致。
 
 ## 基础语法
 

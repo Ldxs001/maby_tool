@@ -40,6 +40,8 @@
     flex:0 0 auto; user-select:none;
   }
   .tb-group{display:flex; align-items:center; gap:4px;}
+  /* v3.5.0：[hidden] 的 UA 规则 display:none 会被 .tb-group{display:flex} 盖掉，单页模式必须显式藏住 */
+  #tabBtnsGroup[hidden]{display:none;}
   .tb-group.right{margin-left:auto;}
   .brand{font-weight:600; letter-spacing:.5px; color:var(--accent); margin-right:8px; font-size:14px;}
   .tb-btn{
@@ -1289,6 +1291,8 @@
   <div class="tb-group brand" title="本工具由 AI 辅助生成 (AI-assisted)">MDEditor</div>
   <div class="tb-group" id="fmtBtns"></div>
   <div class="tb-group"><span class="tb-split"><button id="btnNew" class="tb-btn" title="新建文档 (Ctrl+N)">新建</button><button id="btnNewMore" class="tb-btn tb-caret" title="从母版新建（排版是否一并套用，菜单首行可勾）/ 管理母版">▾</button></span></div>
+  <!-- v3.5.0 页签：独立按钮（不改「新建」）。非壳模式（顶层 /）保持 hidden 且不接线，单页行为与 v3.4.0 一致 -->
+  <div class="tb-group" id="tabBtnsGroup" hidden><span class="tb-split"><button id="btnTabNew" class="tb-btn" title="新建页签">页签</button><button id="btnTabMore" class="tb-btn tb-caret" title="页签管理（拖到任意位置）">▾</button></span></div>
   <div class="tb-group right">
     <span class="tb-split"><button id="btnView" class="tb-btn" title="视图切换">分屏</button><button id="btnViewMore" class="tb-btn tb-caret" title="切换亮色/暗色主题">▾</button></span>
     <span class="tb-split"><button id="btnOpen" class="tb-btn" title="打开 .md 文件">打开</button><button id="btnOpenMore" class="tb-btn tb-caret" title="导入外部 Markdown / 最近文件与切换">▾</button></span>
@@ -4985,6 +4989,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     _uiFlush();
   }
   (function(){
+    /* v3.5.0：内嵌页签（壳页 shell.html 的 iframe）跳过回放——壳页启动时已统一回放
+       （同源双份：shell.html 的 boot 与此处同源；内嵌跳过可避免各 iframe 互相用旧值覆盖） */
+    if(window.parent!==window)return;
     var r=_uiRemoteGetAll();
     if(!r)return;
     var n=0;
@@ -9186,7 +9193,8 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
      此处一次性清理历史残留。 */
   try{lsRemove(STORE_KEY);}catch(e){}
   var hasFileParam=/[?&]file=/.test(location.search);
-  if(!hasFileParam){loadDefault();}   /* ?file= 模式：由 loadFromUrl 草稿感知载入 */
+  var _hasBlankParam=/[?&]blank=1/.test(location.search);   /* v3.5.0：空白页签（等初始化完成后再 newDoc） */
+  if(!hasFileParam&&!_hasBlankParam){loadDefault();}   /* ?file= 模式：由 loadFromUrl 草稿感知载入 */
   var sv=null;try{sv=localStorage.getItem(VIEW_KEY);}catch(e){}
   if(sv)viewIdx=views.indexOf(sv);
   var st=null;try{st=localStorage.getItem(THEME_KEY);}catch(e){}
@@ -9635,7 +9643,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   /* v2.14.0 外凸态要按有序/无序给不同槽宽，容器选择器必须拆开 */
   var IND_OL='#preview ol, .markdown-body ol';
   var IND_UL='#preview ul, .markdown-body ul';
-  var tsCfg=(function(){
+  /* v3.5.0：抽出构造器 _tsCfgBuild —— 多页签下其它页签改了排版时，
+     storage 事件按同一构造器重读并整体替换 tsCfg（见 _tsReloadFromLS）。 */
+  function _tsCfgBuild(){
     var raw={};try{raw=JSON.parse(localStorage.getItem(TS_KEY)||'{}');}catch(e){}
     /* 色值白名单在 _qcHex（见 _quoteRules 上方）：这里不做第二份实现。 */
     var ch0=parseFloat(raw.indent&&raw.indent.chars);if(isNaN(ch0))ch0=2;ch0=Math.max(0,Math.min(8,ch0));
@@ -9743,7 +9753,19 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       var _mv=_rm[_MK[_mi]];
       o.meta[_MK[_mi]]=(_mv==null?'':String(_mv)).slice(0,200);
     }
-    return o;})();
+    return o;
+  }
+  var tsCfg=_tsCfgBuild();
+  function _tsReloadFromLS(){
+    var n=_tsCfgBuild();
+    for(var k in tsCfg){ try{delete tsCfg[k];}catch(e){} }
+    for(var k2 in n){ tsCfg[k2]=n[k2]; }
+    try{applyTypeset();}catch(e){}
+    try{applyPaperWidth();}catch(e){}
+    try{applyLineNo();}catch(e){}
+    try{render(true);}catch(e){}
+    try{resetAutoDisk();}catch(e){}
+  }
   /* v2.40.0 每行字数（中文均等割）→ 字间距（em）。
 
      版心宽 W = 纸宽 − 左右边距（mm），一字宽 e = 正文字号pt × 25.4/72。
@@ -12040,6 +12062,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     if(tsCfg.autoSaveMin>0){diskTimer=setInterval(function(){if(dirty)diskNow();},tsCfg.autoSaveMin*60000);}
   }
   tsFill();applyTypeset();applyPaperWidth();applyLineNo();render();resetAutoDisk();
+  if(_hasBlankParam){ try{newDoc(); setSel(8);}catch(e){ try{console.error('blank-newDoc: '+(e&&e.stack||e));}catch(_e){} } }   /* v3.5.0：空白页签初始化（光标第 2 行） */
   pvFill();   /* 横栏是边距的唯一事实源，启动即按存档值就位 */
 
   /* ---- build self-check: hard-reload once when the served HTML changes ---- */
@@ -12629,8 +12652,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       if(ss.textContent===msg){ ss.textContent=prev; ss.className=prevCls; }
     },8000);
   }
-  /* 初始文件指示：无 URL 时缓存内容对应最近一条记录 */
+  /* 初始文件指示：无 URL 时缓存内容对应最近一条记录（v3.5.0：空白页签保持 newDoc 的「未命名」） */
   (function(){
+    if(_hasBlankParam) return;
     var rec=recentList();
     updateFileIndicator(rec.length?rec[0].name:null);
   })();
@@ -13583,6 +13607,14 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       try{ applyCapNum(); }catch(e){}
       try{ buildOutline(); }catch(e){}
     };
+    /* v3.5.0：其它页签切了语言（storage 事件）→ 按 LS 现值重放（同一段逻辑，供跨页签同步调用） */
+    window.__mdeLangSync=function(){
+      var cur2=''; try{ cur2=localStorage.getItem(LANG_KEY)||''; }catch(e){}
+      var c2=(cur2==='en')?'en':'zh';
+      applyLang(c2);
+      btn.textContent=(c2==='en')?'中':'EN';
+      _langResync();
+    };
     if(cur==='en') _langResync();
     btn.addEventListener('click',function(){
       var nx=(_lang==='en')?'zh':'en';
@@ -13774,6 +13806,79 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function scheduleLint0(){
     if(dgTimer)clearTimeout(dgTimer);
     dgTimer=setTimeout(dgUpdate,400);
+  }
+  /* v3.5.0 页签（工具栏独立按钮；不改「新建」） */
+  I18N_EN["新建页签"]="New tab";
+  I18N_EN["页签"]="Tabs";
+  I18N_EN["页签管理（拖到任意位置）"]="Tab manager (drag anywhere)";
+
+  /* ============ v3.5.0 多页签（页签）客户端接线 ==================
+     内嵌（壳页 shell.html 的 iframe，URL 带 ?tab=<id>）时：
+     - 工具栏「页签 ▾」显形并接线（点主体→新建空白页签，点▾→开关页签管理浮窗）
+     - Alt+←/→ 循环切换（转发给壳页）
+     - 状态上报（标题/路径/脏标记/只读）与聚焦消息
+     - 其它页签改了全局设置（storage 事件）→ 就地重放
+     顶层 / （window.parent===window）不接线：单页行为与 v3.4.0 完全一致。 */
+  var _MDE_TAB_ID=null;
+  (function(){
+    var m=null;
+    try{ m=location.search.match(/[?&]tab=([^&#]+)/); }catch(e){}
+    if(!m||window.parent===window) return;
+    _MDE_TAB_ID=decodeURIComponent(m[1]);
+    var grp=document.getElementById('tabBtnsGroup');
+    if(grp) grp.hidden=false;
+    function _toShell(msg){ try{ window.parent.postMessage(msg, location.origin); }catch(e){} }
+    var b1=document.getElementById('btnTabNew'), b2=document.getElementById('btnTabMore');
+    if(b1) b1.addEventListener('click',function(){ _toShell({type:'mde:new-tab',tabId:_MDE_TAB_ID}); });
+    if(b2) b2.addEventListener('click',function(ev){ ev.stopPropagation(); _toShell({type:'mde:toggle-float',tabId:_MDE_TAB_ID}); });
+    window.addEventListener('message',function(ev){
+      if(ev.origin!==location.origin) return;
+      var d=ev.data||{};
+      if(d.type==='mde:focus'){
+        try{ window.focus(); }catch(e){}
+        try{ editor.focus(); }catch(e){}
+      }
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+        e.preventDefault();
+        _toShell({type:'mde:switch',tabId:_MDE_TAB_ID,delta:e.key==='ArrowRight'?1:-1});
+      }
+    },true);
+    window.addEventListener('storage',function(ev){
+      var k=ev.key; if(!k) return;
+      if(k===THEME_KEY){
+        var t=ev.newValue||'dark';
+        var cur=document.body.classList.contains('light')?'light':'dark';
+        if(t!==cur) applyTheme(t);
+      }else if(k===LANG_KEY){
+        try{ if(typeof window.__mdeLangSync==='function') window.__mdeLangSync(); }catch(e){}
+      }else if(k===VIEW_KEY){
+        var vi=views.indexOf(ev.newValue);
+        if(vi>=0&&vi!==viewIdx){ viewIdx=vi; applyView(); }
+      }else if(k===FOLLOW_KEY){
+        var fo=(ev.newValue!=='0');
+        if(fo!==followOn){ followOn=fo; applyFollow(); if(followOn)syncPreviewToEditor(); }
+      }else if(k===TS_KEY){
+        try{ _tsReloadFromLS(); }catch(e){}
+      }
+    });
+    try{ _toShell({type:'mde:hello',tabId:_MDE_TAB_ID}); }catch(e){}
+    setInterval(function(){ tabReport(); },250);
+  })();
+  var _tabLastSig='';
+  function tabReport(){
+    if(!_MDE_TAB_ID) return;
+    var sf=document.getElementById('statFile');
+    var st={type:'mde:state',tabId:_MDE_TAB_ID,
+      title:(sf&&sf.textContent)||'',
+      path:currentFile||null,
+      dirty:!!(typeof dirty!=='undefined'&&dirty),
+      readonly:false};
+    var sig=st.title+'|'+(st.path||'')+'|'+(st.dirty?'1':'0')+'|'+(st.readonly?'1':'0');
+    if(sig===_tabLastSig) return;
+    _tabLastSig=sig;
+    try{ window.parent.postMessage(st, location.origin); }catch(e){}
   }
 })();
 /*UI_END*/
