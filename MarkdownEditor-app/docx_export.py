@@ -24,6 +24,7 @@ from docx import Document
 from docx.shared import Pt, RGBColor, Inches, Mm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_SECTION_START
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.oxml.ns import qn
 try:
     from docx.oxml import OxmlElement
@@ -1587,6 +1588,25 @@ def _span_int(el, name):
     return v if v > 1 else 1
 
 
+def _apply_cell_align(cell_el, tgt):
+    """v3.4.0 把 <td>/<th> 内联 style 的对齐搬进 Word 单元格：
+    text-align → 段落对齐（left/center/right）；vertical-align → 单元格垂直
+    对齐（top/middle/bottom）。没写对齐的单元格不碰（Word 默认行为不变）。"""
+    sd = _style_dict(cell_el.get("style") or "")
+    if not sd:
+        return
+    al = _align(sd)
+    if al is not None:
+        for p in tgt.paragraphs:
+            p.alignment = al
+    va = (sd.get("vertical-align") or "").strip().lower()
+    vmap = {"top": WD_CELL_VERTICAL_ALIGNMENT.TOP,
+            "middle": WD_CELL_VERTICAL_ALIGNMENT.CENTER,
+            "bottom": WD_CELL_VERTICAL_ALIGNMENT.BOTTOM}
+    if va in vmap:
+        tgt.vertical_alignment = vmap[va]
+
+
 def _add_table(doc, table, md_path, max_in=None):
     # 真实前端结构为 <table><thead><tr><th>… 与 <tbody><tr><td>…（历史缺陷：
     # 只认 table 直接子级 tr，thead/tbody 包装下行收集为空，表格整块丢弃）
@@ -1637,6 +1657,7 @@ def _add_table(doc, table, md_path, max_in=None):
         # 整张表的行内格式（含 @@ color）全部丢失。
         _fill_inline(cell, tgt.paragraphs[0], doc, md_path,
                      max_in=max_in)
+        _apply_cell_align(cell, tgt)
     # 表头加粗首行（th 语义；单元格内已带 bold 时重复设置无害）
     for j in range(ncols):
         for r in dt.rows[0].cells[j].paragraphs[0].runs:

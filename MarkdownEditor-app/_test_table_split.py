@@ -22,7 +22,7 @@ function check(name, cond, detail) {
   if (cond) { PASS++; console.log('PASS ' + name); }
   else { FAIL++; console.log('FAIL ' + name + (detail ? ' :: ' + detail : '')); }
 }
-''' + RE_IMG_LINE + '\n' + grab('escapeHtml') + grab('escAttr') + grab('sanitizeUrl') + grab('_tickScan') + grab('splitRow') + grab('_tabMergePlan') + grab('parseInline') + grab('parseTable') + r'''
+''' + RE_IMG_LINE + '\n' + grab('escapeHtml') + grab('escAttr') + grab('sanitizeUrl') + grab('_tickScan') + grab('splitRow') + grab('_tabSepCheck') + grab('_tabSepOk') + grab('_tabAlignAttr') + grab('_tabMergePlan') + grab('parseInline') + grab('parseTable') + r'''
 // ---- T1: 行内代码内的 \| 不切列，还原为字面 | ----
 var r1 = splitRow('| A | B | 围栏错配+引用表`\\|`切列已修）；待后台手动四步发布 |');
 check('T1 格数=3（不多切）', r1.length === 3, 'n=' + r1.length);
@@ -53,7 +53,7 @@ check('T3 不足补齐=3 td', tds3 === 3, 'td=' + tds3);
 // ---- T4: 正常表格不受影响 + 对齐样式 ----
 var lines4 = [
   '| 左 | 中 | 右 |',
-  '| :--- | :---: | ---: |',
+  '| :-- | :--: | --: |',
   '| a | b | c |'
 ];
 var out4 = parseTable(lines4, 0);

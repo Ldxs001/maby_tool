@@ -48,7 +48,7 @@ const baseSrc = [
   '```mermaid {40c}', 'graph TD; A-->B', '```', '',
   '```dot', 'digraph G { a->b }', '```', '',
   '```vega', '{"$schema":"https://vega.github.io/schema/vega/v5.json"}', '```', '',
-  '| 左 | 右 | 中 |', '| :--- | ---: | :---: |', '| a | b | c |', '',
+  '| 左 | 右 | 中 |', '| :-- | --: | :--: |', '| a | b | c |', '',
   '![图](a.png){30c}', '',
   '@@ begin fill {50|50}', '![左](l.png){50}', '', '![右](r.png){50}', '@@ end fill', '',
   '<<<', '被缩进包围的内容', '<<<', '',
@@ -639,12 +639,50 @@ t('合并 fail-closed：非左上格有字 / 跨表头边界 → D409 且不合�
 });
 
 t('合并：无指令表格输出逐字节不变（老表格零回归）', () => {
-  const md = ['| 左 | 中 | 右 |', '| :--- | :---: | ---: |', '| a | b | c |'].join('\n');
+  const md = ['| 左 | 中 | 右 |', '| :-- | :--: | --: |', '| a | b | c |'].join('\n');
   const want = '<table><thead><tr><th style="text-align:left">左</th>'
     + '<th style="text-align:center">中</th><th style="text-align:right">右</th></tr></thead>'
     + '<tbody><tr><td style="text-align:left">a</td><td style="text-align:center">b</td>'
     + '<td style="text-align:right">c</td></tr></tbody></table>';
   return parseMarkdown(md) === want;
+});
+
+t('对齐 v3.4.0：垂直 -t- / -m- / -b- 与组合输出 vertical-align', () => {
+  const md = ['| 列A | 列B | 列C | 列D |', '| :-t- | -m- | :-b-: | --- |', '| a | b | c | d |'].join('\n');
+  const h = parseMarkdown(md);
+  return /<th style="text-align:left;vertical-align:top">列A<\/th>/.test(h)
+    && /<th style="vertical-align:middle">列B<\/th>/.test(h)
+    && /<th style="text-align:center;vertical-align:bottom">列C<\/th>/.test(h)
+    && /<th>列D<\/th>/.test(h)
+    && /<td style="text-align:center;vertical-align:bottom">c<\/td>/.test(h);
+});
+
+t('对齐 v3.4.0：无冒号的 - / --- 仍成表（无对齐、无 style）', () => {
+  const a = parseMarkdown(['| A | B |', '| - | --- |', '| 1 | 2 |'].join('\n'));
+  const b = parseMarkdown(['| A | B |', '| -- | ---- |', '| 1 | 2 |'].join('\n'));
+  return a === b && a.indexOf('style=') < 0 && /<table>/.test(a);
+});
+
+t('对齐 v3.4.0：旧写法 :--- / ---: / :---: / :- → D410 且不成表', () => {
+  let ok = 0;
+  for (const sep of ['| :--- | ---: | :---: |', '| :- | -: | :-: |', '| -t-- | -tm- | -- |']) {
+    const d = [];
+    const h = parseMarkdown(['| 甲 | 乙 | 丙 |', sep, '| 1 | 2 | 3 |'].join('\n'), 0, {diag: d});
+    if (!/<table>/.test(h) && d.filter(x => x.code === 'D410').length === 1) ok++;
+  }
+  return ok === 3;
+});
+
+t('对齐 v3.4.0：同一行混合合法列（-t- 与 --- 并存）', () => {
+  const d = [];
+  const h = parseMarkdown(['| 甲 | 乙 |', '| -t- | --- |', '| 1 | 2 |'].join('\n'), 0, {diag: d});
+  return /<th style="vertical-align:top">甲<\/th>/.test(h) && /<th>乙<\/th>/.test(h) && d.length === 0;
+});
+
+t('对齐 v3.4.0：合并单元格沿用锚点列垂直对齐', () => {
+  const d = [];
+  const h = parseMarkdown(['| 项目 | 值 |', '| -m- | --- |', '| 合计{2,1:3,1} | 9 |', '|  | 10 |'].join('\n'), 0, {diag: d});
+  return /<td rowspan="2" style="vertical-align:middle">合计<\/td>/.test(h) && d.length === 0;
 });
 
 console.log('');

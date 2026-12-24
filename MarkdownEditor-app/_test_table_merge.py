@@ -240,7 +240,7 @@ r.badDiag = (bad.d || []).filter(x => x.code === 'D409').length;
 r.badMsg = (bad.d || []).filter(x => x.code === 'D409').map(x => x.msg)[0] || '';
 const good = fig(['| H1 | H2 |', '| --- | --- |', '| a | b |'].join('\\n'), true);
 r.goodDiag = (good.d || []).length;
-const base = fig(['| 左 | 中 | 右 |', '| :--- | :---: | ---: |', '| a | b | c |'].join('\\n'), false);
+const base = fig(['| 左 | 中 | 右 |', '| :-- | :--: | --: |', '| a | b | c |'].join('\\n'), false);
 r.baseHtml = base.h;
 const ov = fig(['| H1 | H2 | H3 |', '| --- | --- | --- |', '| A | B{2,1:2,3} | C |'].join('\\n'), true);
 r.ovDiag = (ov.d || []).filter(x => x.code === 'D409').length;

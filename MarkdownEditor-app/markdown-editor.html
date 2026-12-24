@@ -2890,7 +2890,7 @@ function parseInline(text,noMde){
       if(_fenceLen(line)||/^(#{1,6})[ ]+/.test(line)||/^[ ]*>/.test(line)||
          /^[ ]{0,3}<<</.test(line)||/^[ ]{0,3}@@\s*(begin|end|blank|caption|meta)\b/.test(line)||
          /^@@ MDE(_{1,2})?[\w\u4e00-\u9fff.-]*(:[23])?(\([^()]*\))?\{/.test(line)||
-         (line.indexOf('|')>=0&&i+1<lines.length&&/^[ ]*\|?[-|: ]+\|?[ ]*$/.test(lines[i+1])&&lines[i+1].indexOf('-')>=0)){
+         (line.indexOf('|')>=0&&i+1<lines.length&&_tabSepOk(lines[i+1]))){
         break;
       }
       if(_isBlockImgLine(line)){cur.parts.push({b:'fig',v:line});i++;continue;}
@@ -2972,6 +2972,45 @@ function splitRow(r){
   if(arr.length>0 && arr[0]===''){arr.shift();}
   if(arr.length>0 && arr[arr.length-1]===''){arr.pop();}
   return arr;
+}
+/* v3.4.0 表格分隔行判定（规范见 docs/MDEditor 实操手册.md「表格 · 列对齐」）：
+     null          不是分隔行形状（普通行，不进表也不告警）
+     {ok:false}    形似分隔行但单元违规 → 调用方落 D410、整表按原文显示
+     {ok:true,aligns:[{h,v},...]}  合法；h: ''|left|center|right，v: ''|top|middle|bottom
+   单元规则：无冒号无字母 = 任意 >=1 个 '-'（兼容存量与 GFM 粘贴，无对齐）；
+   有冒号或字母 = 必须恰好两横，字母只能是单个 t/m/b 夹在两横之间，冒号只能首尾。
+   带对齐写法只剩：:-- --: :--: -t- -m- -b- 以及两者的组合（如 :-m-:）。 */
+function _tabSepCheck(line){
+  if(typeof line!=='string' || line.indexOf('|')<0 || line.indexOf('-')<0){return null;}
+  if(!/^[ ]*\|?[ \|:\-tmb]+\|?[ ]*$/.test(line)){return null;}
+  var cells=splitRow(line),k,c,m,al=[];
+  if(!cells.length){return null;}
+  /* 每格都得含 '-'：挡住"普通数据行里正好出现 t/m/b 单字母"被误判成分隔行 */
+  for(k=0;k<cells.length;k++){
+    if(!cells[k] || cells[k].indexOf('-')<0){return null;}
+  }
+  for(k=0;k<cells.length;k++){
+    c=cells[k];
+    if(/^-+$/.test(c)){al.push({h:'',v:''});continue;}
+    m=/^(:?)-([tmb])?-(:?)$/.exec(c);
+    if(!m){return {ok:false};}
+    al.push({
+      h:(m[1]&&m[3])?'center':(m[1]?'left':(m[3]?'right':'')),
+      v:m[2]==='t'?'top':(m[2]==='m'?'middle':(m[2]==='b'?'bottom':''))
+    });
+  }
+  return {ok:true,aligns:al};
+}
+/* 只问"是不是合法分隔行"（不给诊断的识别点用） */
+function _tabSepOk(line){var r=_tabSepCheck(line);return !!(r&&r.ok);}
+/* 单元格对齐内联样式：没有任何对齐时不输出；无垂直时输出与 v3.3.0 逐字节相同
+   （ style="text-align:x" ），写了垂直才追加 vertical-align。 */
+function _tabAlignAttr(a){
+  if(!a){return '';}
+  var p=[];
+  if(a.h){p.push('text-align:'+a.h);}
+  if(a.v){p.push('vertical-align:'+a.v);}
+  return p.length?' style="'+p.join(';')+'"':'';
 }
 /* v3.3.0 合并单元格 {r1,c1:r2,c2}（规范见 docs/MDEditor 实操手册.md「表格」）：
    坐标行先列后、1-based、第 1 行=表头行（分隔行不计），与 :N(rxc) 同一口径；
@@ -3063,13 +3102,10 @@ function parseTable(lines,start,spec,wrap,dg){
     if(!calc){return null;}
   }
   var sep=splitRow(lines[start+1]);
-  var aligns=sep.map(function(c){
-    var l=c.charAt(0)===':', r=c.charAt(c.length-1)===':';
-    if(l&&r){return 'center';}
-    if(r){return 'right';}
-    if(l){return 'left';}
-    return '';
-  });
+  /* v3.4.0 列对齐：水平（冒号）+ 垂直（两横间的 t/m/b），由 _tabSepCheck 统一判；
+     调用方已保证分隔行合法；直接调用时遇非法形态退回无对齐（不抛错） */
+  var sepChk=_tabSepCheck(lines[start+1]);
+  var aligns=(sepChk&&sepChk.ok)?sepChk.aligns:sep.map(function(){return {h:'',v:''};});
   var i=start+2;
   var rawRows=[{cells:head,line:start}];
   while(i<lines.length && lines[i].indexOf('|')>=0 && !/^[ ]*$/.test(lines[i])){
@@ -3093,7 +3129,7 @@ function parseTable(lines,start,spec,wrap,dg){
         var q=mg.rows[r][c];
         if(!q){continue;}
         s+='<'+(r===0?'th':'td')+(q.cs>1?' colspan="'+q.cs+'"':'')+(q.rs>1?' rowspan="'+q.rs+'"':'')
-          +(aligns[c]?' style="text-align:'+aligns[c]+'"':'')+'>'+parseInline(q.text)+'</'+(r===0?'th':'td')+'>';
+          +_tabAlignAttr(aligns[c])+'>'+parseInline(q.text)+'</'+(r===0?'th':'td')+'>';
       }
       return s;
     };
@@ -3102,11 +3138,11 @@ function parseTable(lines,start,spec,wrap,dg){
   } else {
     for(var rb=1;rb<rawRows.length;rb++){
       body+='<tr>'+rawRows[rb].cells.map(function(c,ci){
-        return '<td'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</td>';
+        return '<td'+_tabAlignAttr(aligns[ci])+'>'+parseInline(c)+'</td>';
       }).join('')+'</tr>';
     }
     thead='<thead><tr>'+rawRows[0].cells.map(function(c,ci){
-      return '<th'+(aligns[ci]?' style="text-align:'+aligns[ci]+'"':'')+'>'+parseInline(c)+'</th>';
+      return '<th'+_tabAlignAttr(aligns[ci])+'>'+parseInline(c)+'</th>';
     }).join('')+'</tr></thead>';
   }
   var tStyle='',colHtml='',tAttr='';
@@ -3523,7 +3559,7 @@ function parseMarkdown(src,_lv,opts,_base,_lv3){
       var _tabSp=_tabSpec(_tabM[1]);
       var _tn1=lines[i+1]||'',_tn2=lines[i+2]||'';
       var _isTabLine=(_tn1.indexOf('|')>=0
-        &&/^[ ]*\|?[-|: ]+\|?[ ]*$/.test(_tn2)&&_tn2.indexOf('-')>=0);
+        &&_tabSepOk(_tn2));
       if(_tabSp&&(_isTabLine||/^[ ]{0,3}@@\s*caption\b/.test(_tn1))){
         _tabSp.raw=line;
         pendTab={spec:_tabSp,at:i+1};
@@ -3540,7 +3576,7 @@ function parseMarkdown(src,_lv,opts,_base,_lv3){
     var _capM=/^[ ]{0,3}@@\s*caption\b[ \t]*(?:\{([^{}\n]*)\})?[ \t]*(.*)$/.exec(line);
     if(_capM){
       var _t1=lines[i+1]||'',_t2=lines[i+2]||'';
-      if(_t1.indexOf('|')>=0&&/^[ ]*\|?[-|: ]+\|?[ ]*$/.test(_t2)&&_t2.indexOf('-')>=0){
+      if(_t1.indexOf('|')>=0&&_tabSepOk(_t2)){
         /* 上一行若是 @@ table，把规格一并转交（table 在前、caption 在后） */
         var _capSpec=(pendTab&&pendTab.at===i)?pendTab.spec:null;
         pendCap={tok:_capM[1]||'',txt:(_capM[2]||'').trim(),at:i+1,spec:_capSpec};
@@ -4266,7 +4302,15 @@ function parseMarkdown(src,_lv,opts,_base,_lv3){
       curInd=IPX.quote;
       continue;
     }
-    if(line.indexOf('|')>=0 && i+1<lines.length && /^[ ]*\|?[-|: ]+\|?[ ]*$/.test(lines[i+1]) && lines[i+1].indexOf('-')>=0){
+    /* v3.4.0 表格识别走 _tabSepCheck：合法才成表；形似分隔行但单元违规 → D410 + 整表按原文显示 */
+    var _sepNext=null;
+    if(line.indexOf('|')>=0 && i+1<lines.length){
+      _sepNext=_tabSepCheck(lines[i+1]);
+      if(_sepNext&&!_sepNext.ok){
+        _dgE(i+1,'D410','表格分隔行写法不合规：带对齐只能写 :-- / --: / :--: / -t- / -m- / -b-，字母夹在两横之间；整表按原文显示');
+      }
+    }
+    if(_sepNext&&_sepNext.ok){
       /* v2.27.0 本表吃到的 @@ table 规格（可能经 @@ caption 转交） */
       var _hereSpec=null;
       var _willWrap=!!(pendCap&&pendCap.at===i);   /* 有题注才有 wrap */
@@ -4297,7 +4341,7 @@ function parseMarkdown(src,_lv,opts,_base,_lv3){
          露出（@@ blank{1} 紧贴正文即中此招）。行内 @@ color / @@ MDE 不在此列
          （它们是真行内语法，本来就可以混在文字里）。 */
       && !/^[ ]{0,3}@@\s*(begin|end|caption|blank|meta)\b/.test(lines[i])
-      && !(lines[i].indexOf('|')>=0 && i+1<lines.length && /^[ ]*\|?[-|: ]+\|?[ ]*$/.test(lines[i+1]) && lines[i+1].indexOf('-')>=0)
+      && !(lines[i].indexOf('|')>=0 && i+1<lines.length && _tabSepOk(lines[i+1]))
       /* v2.6：未闭合的 MDE 表格起始行（@@ MDE_x:2(2x2){ 后无 }）终断
          段落收集——否则连续数据点行把表格语法吞进段落漏成明文 */
       && !(/^@@ MDE(_{1,2})?[\w\u4e00-\u9fff.-]*(:[23])?(\([^()]*\))?\{/.test(lines[i]) && lines[i].indexOf('}')<0)){
@@ -6085,8 +6129,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       var i=0;
       while(i<lines.length){
         var ln=lines[i];
-        if(ln.indexOf('|')>=0 && i+1<lines.length &&
-           /^[ ]*\|?[-|: ]+\|?[ ]*$/.test(lines[i+1]) && lines[i+1].indexOf('-')>=0){
+        if(ln.indexOf('|')>=0 && i+1<lines.length && _tabSepOk(lines[i+1])){
           flush();
           var t=parseTable(lines,i);   /* 返回 [html, 下一行下标] */
           out.push(t[0]); i=t[1]; hasTable=true; continue;
