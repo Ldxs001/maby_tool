@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
-"""v3.6.1 英文界面守门测试。
+"""英文界面守门测试（v3.6.1 建立，v3.7.0 适配预览栏参考视图）。
 
-覆盖本次修掉的三处漏翻（全部在英文启动时直接可见）：
   E 壳页 / 页签按钮：「页签」按钮与 tooltip、▾ 的 tooltip 为英文，浮窗标题/新建按钮英文；
-  R 只读操作条：徽标、适应宽度 / 缩小 / 放大 / 实际大小 / 用系统程序打开 及 tooltip，
-    PDF 翻页 tooltip，状态栏「Read-only: 文件名」与只读文档，置灰按钮 tooltip，浮窗「只读」徽标；
-  T 只读状态下点语言按钮中英往返，上述文案与置灰 tooltip 同步切换。
+  R 参考视图：参考条「Live preview」+ 参考文件名 + 关闭 tooltip、只读徽标、
+    适应宽度 / 缩小 / 放大 / 实际大小 / 用系统程序打开 及 tooltip、PDF 翻页 tooltip；
+    编辑区与写入按钮不受影响，浮窗无只读徽标；
+  T 参考视图打开状态下点语言按钮中英往返，上述文案与 tooltip 同步切换。
 """
 import sys
 import os
@@ -86,7 +86,7 @@ def wait_sel(pg, sel, timeout=15000):
 
 
 def grab(f):
-    """读 iframe 内页签按钮、只读条、置灰按钮的文案与 tooltip。"""
+    """读 iframe 内页签按钮、参考条、操作条与写入按钮的文案与 tooltip。"""
     return f.evaluate("""() => {
       const g = id => document.getElementById(id);
       const o = {};
@@ -97,6 +97,14 @@ def grab(f):
       o.tabMoreTi = g('btnTabMore') ? g('btnTabMore').title : '';
       o.statFile = (g('statFile') || {}).textContent || '';
       o.statSave = (g('statSave') || {}).textContent || '';
+      const rt = g('refTabs');
+      o.refTabs = rt ? Array.from(rt.querySelectorAll('.ref-tab')).map(b => ({
+        nm: (b.querySelector('.ref-nm') || {}).textContent || '', ti: b.title || '',
+        cur: b.getAttribute('aria-current') === 'true',
+        xTi: b.querySelector('.ref-x') ? b.querySelector('.ref-x').title : ''
+      })) : [];
+      o.liveTi = g('roLive') ? g('roLive').title : '';
+      o.edDisp = getComputedStyle(g('editorPane')).display;
       return o;
     }""")
 
@@ -131,9 +139,9 @@ with sync_playwright() as p:
     tf = pg.evaluate("() => { const g=id=>document.getElementById(id); return {title:(g('tfTitle')||{}).textContent||'', neu:(g('tfNew')||{}).textContent||''}; }")
     check("E4 浮窗标题 Tabs、新建按钮 + New tab", tf["title"] == "Tabs" and tf["neu"] == "+ New tab", str(tf))
 
-    # ================= R. 英文启动：只读操作条 =================
-    print("---- R. 英文启动：只读操作条 ----")
-    check("R1 只读 docx 已渲染", ro_ok)
+    # ================= R. 英文启动：参考条与操作条 =================
+    print("---- R. 英文启动：参考条与操作条 ----")
+    check("R1 参考 docx 已渲染", ro_ok)
     check("R2 只读徽标为 Read-only", e["roBadge"]["t"] == "Read-only", str(e["roBadge"]))
     check("R3 适应宽度/缩小/放大/实际大小 文案与 tooltip 为英文",
           e["roFit"]["t"] == "Fit width" and e["roFit"]["ti"] == "Fit width"
@@ -146,44 +154,46 @@ with sync_playwright() as p:
     check("R5 PDF 翻页 tooltip 为英文",
           e["roPdfPrev"]["ti"] == "Previous page" and e["roPdfNext"]["ti"] == "Next page",
           e["roPdfPrev"]["ti"] + " / " + e["roPdfNext"]["ti"])
-    check("R6 状态栏只读文案为英文",
-          e["statFile"] == "Read-only: sample.docx" and e["statSave"] == "Read-only document",
-          e["statFile"] + " | " + e["statSave"])
-    check("R7 置灰按钮 tooltip 为英文",
-          e["btnSave"]["dis"] and e["btnSave"]["ti"] == "Unavailable for read-only documents",
-          str(e["btnSave"]))
-    # 打开页签管理浮窗看徽标（先等页签状态上报 readonly，壳页浮窗按该状态渲染徽标）
-    try:
-        pg.wait_for_function("window.__mdeTabs().tabs[0].readonly===true", timeout=8000)
-    except Exception:
-        pass
+    check("R6 参考条「Live preview」+ 参考文件名 + 关闭 tooltip 为英文",
+          len(e["refTabs"]) == 2 and e["refTabs"][0]["nm"] == "Live preview"
+          and e["refTabs"][0]["ti"] == "Switch back to the live preview of the current document"
+          and e["refTabs"][1]["nm"] == "sample.docx" and e["refTabs"][1]["cur"] is True
+          and e["refTabs"][1]["xTi"] == "Close reference: sample.docx",
+          str(e["refTabs"]))
+    check("R7 编辑区仍可见、写入按钮不置灰、状态栏不是只读",
+          e["edDisp"] != "none" and e["btnSave"]["dis"] is False
+          and "Read-only" not in e["statFile"] and e["statSave"] != "Read-only document",
+          str([e["edDisp"], e["btnSave"], e["statFile"], e["statSave"]]))
     try:
         fr.click("#btnTabMore")
     except Exception:
         pass
     okf = wait_sel(pg, "#tabFloat .tf-row", 6000)
     row = pg.evaluate("() => { const r=document.querySelector('#tabFloat .tf-row'); return r ? {ro:(r.querySelector('.tf-ro')||{}).textContent||'', dot:!!r.querySelector('.tf-dot')} : null; }")
-    check("R8 浮窗行徽标为 Read-only 且无未保存圆点",
-          okf and bool(row) and row["ro"] == "Read-only" and row["dot"] is False, str(row))
+    check("R8 浮窗只列可编辑页签、无只读徽标",
+          okf and bool(row) and row["ro"] == "" and row["dot"] is False, str(row))
 
-    # ================= T. 只读状态下中英往返 =================
-    print("---- T. 只读状态下中英往返 ----")
+    # ================= T. 参考视图下中英往返 =================
+    print("---- T. 参考视图下中英往返 ----")
     fr.click("#btnLang")
     time.sleep(0.5)
     z = grab(fr)
-    check("T1 切中文：页签按钮与只读条全部回中文",
+    check("T1 切中文：页签按钮、参考条与操作条全部回中文",
           z["btnTabNew"]["t"] == "页签" and z["btnTabNew"]["ti"] == "新建页签"
           and z["tabMoreTi"] == "页签管理（拖到任意位置）"
           and z["roBadge"]["t"] == "只读" and z["roFit"]["t"] == "适应宽度" and z["roFit"]["ti"] == "适应宽度"
           and z["roSys"]["t"] == "用系统程序打开" and z["roSys"]["ti"] == "用系统默认程序打开这个文件"
           and z["roOut"]["ti"] == "缩小" and z["roIn"]["ti"] == "放大" and z["roOne"]["ti"] == "实际大小"
           and z["roPdfPrev"]["ti"] == "上一页" and z["roPdfNext"]["ti"] == "下一页"
-          and z["statFile"] == "只读：sample.docx" and z["statSave"] == "只读文档",
-          json.dumps(z, ensure_ascii=False)[:300])
-    check("T2 切中文：置灰按钮 tooltip 同步刷新",
-          z["btnSave"]["dis"] and z["btnSave"]["ti"] == "只读文档不可用", str(z["btnSave"]))
+          and len(z["refTabs"]) == 2 and z["refTabs"][0]["nm"] == "实时预览"
+          and z["refTabs"][0]["ti"] == "切回当前文档的实时预览"
+          and z["refTabs"][1]["xTi"] == "关闭参考：sample.docx"
+          and "只读：" not in z["statFile"] and z["statSave"] != "只读文档",
+          json.dumps(z, ensure_ascii=False)[:400])
+    check("T2 切中文：写入按钮仍不置灰",
+          z["btnSave"]["dis"] is False and z["edDisp"] != "none", str(z["btnSave"]))
     zrow = pg.evaluate("() => { const r=document.querySelector('#tabFloat .tf-row'); return r ? (r.querySelector('.tf-ro')||{}).textContent||'' : null; }")
-    check("T3 切中文：浮窗徽标同步为 只读", zrow == "只读", str(zrow))
+    check("T3 切中文：浮窗仍无只读徽标", zrow == "", str(zrow))
     fr.click("#btnLang")
     time.sleep(0.5)
     e2 = grab(fr)
@@ -191,9 +201,10 @@ with sync_playwright() as p:
           e2["btnTabNew"]["t"] == "Tabs" and e2["btnTabNew"]["ti"] == "New tab"
           and e2["roBadge"]["t"] == "Read-only" and e2["roFit"]["t"] == "Fit width"
           and e2["roSys"]["t"] == "Open with system app"
-          and e2["btnSave"]["ti"] == "Unavailable for read-only documents"
-          and e2["statFile"] == "Read-only: sample.docx",
-          json.dumps(e2, ensure_ascii=False)[:300])
+          and len(e2["refTabs"]) == 2 and e2["refTabs"][0]["nm"] == "Live preview"
+          and e2["refTabs"][1]["xTi"] == "Close reference: sample.docx"
+          and e2["btnSave"]["dis"] is False,
+          json.dumps(e2, ensure_ascii=False)[:400])
     check("T5 全程零 pageerror", len(errs) == 0, "; ".join(errs)[:200])
 
     ctx.close()

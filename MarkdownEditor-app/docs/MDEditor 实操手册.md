@@ -29,7 +29,7 @@ The interface is bilingual. The small **EN / 中** button in the status bar swit
 | Links & files | **Link** opens a dialog with separate text and address fields. **Link ▾** holds *Insert image…* (a network URL or a local file), *Insert local file…* and *Remove link*. Local files are copied into the document's asset folder and appear in the preview with an **Open** button — exactly the same result as pasting the file with Ctrl+V. |
 | Keys | **Config → About & shortcuts** lists every shortcut and lets you rebind it (Ctrl+letter, Ctrl+Shift/Alt+letter, F3); conflicts are refused. Ctrl+B / Ctrl+I are new; Ctrl+Z stays the browser's native undo. |
 | Tabs (v3.5.0) | **页签** button next to 新建 opens a blank tab; its ▾ opens a translucent draggable tab manager (jump, close with two-click confirm); `Alt+←/→` cycles tabs. Each tab is an independent editor; theme, language, view and typesetting are shared. |
-| Read-only open (v3.6.0) | **Open** also accepts `.docx`, `.xlsx`, `.xls`, `.xlsb`, `.ods`, `.csv`, `.pdf` and images (`.png .jpg .jpeg .gif .webp .bmp .svg .ico`) and shows them read-only **inside the same tab**: top bar with file name, Read-only badge, zoom and *Open with system app*; formatting, Save, Export and Print are greyed out; `Ctrl+S` is blocked with a notice. Nothing is written to disk, drafts, metadata, notes or recent files. **New** or opening an `.md` returns to the editor. `.doc` / `.pptx` are refused with a notice and the system-app button; `.txt` still opens in the editor. |
+| Reference view (v3.7.0) | **Open** also accepts `.docx`, `.xlsx`, `.xls`, `.xlsb`, `.ods`, `.csv`, `.pdf` and images (`.png .jpg .jpeg .gif .webp .bmp .svg .ico`) and shows them read-only **as one page inside the current tab's preview pane**: a *Live preview* button and one tab per reference file at the top of the preview pane switch and close them; the editor on the left stays writable, Save / Export / Print / formatting stay enabled, and `Ctrl+S` still saves your document. Reference files are never modified and no drafts or cache files are created; each tab keeps its own reference list. `.doc` / `.pptx` are refused with a notice and the system-app button; `.txt` still opens in the editor. |
 | Language | Status bar **EN / 中**, remembered on this machine. |
 | Offline | KaTeX, Paged.js and the four diagram engines (Mermaid, Graphviz, WaveDrom, Vega-Lite) are bundled; only remote images and links need the network. |
 | Extensions | `@@ begin fill {50\|50}` … `@@ end fill` (columns), `@@ blank{n}` (exact vertical space), `@@ blank{break}` (page break here, page numbers keep running), `@@ begin full` (own page on print), `@@ begin page{noll\|1\|i\|I}` (page-number regions: no numbers / arabic / roman, `{p}` page, `{P}` total, `{N}` pages in this region; `@@ begin font{"Name" 12pt}` … `@@ end font` (block font, size and alignment override — optional `l`/`c`/`r`/`j` token; size in pt, 6–72), `page`+`full`+`font`+`color` can be combined in one block, write `fill` nested), `@@ MDE_…` (Python data points). The cheat sheet at the end carries an English note on every row. |
@@ -38,13 +38,13 @@ The interface is bilingual. The small **EN / 中** button in the status bar swit
 
 左侧是格式区，六组按钮各带一枚小三角 ▾：**H1**（H2~H6、正文）、**B**（斜体 / 删除线 / 下划线 / 行内代码 / 上下标 / 填空线 / 填空格）、**引用**（嵌套 / 取消引用）、**列表**（有序 / 任务）、**链接**（主按钮开窗填链接文字与地址；▾ 里是插入图片… / 插入本地文件… / 取消链接）、**表格**（主按钮开可视化填表窗口；▾ 里是列宽与题注指令）。格式区末尾另有一枚独立的 **∑**，开可视化公式面板。
 
-右侧六槽：**分屏**▾（主按钮切仅编辑 / 分屏 / 仅预览，▾ 里切深浅主题）、**打开**▾（导入外部 Markdown / 最近文件与切换；v3.6.0 起同一按钮也可选 docx / xlsx / xls / xlsb / ods / csv / pdf / 图片只读查看，见下方「只读打开」节）、**打印**▾（镜像打印）、**导出**▾（主按钮出 HTML，▾ 里 PDF / Word）、**配置**（主按钮＝关于与快捷键；▾ 里排版 / run / AI）、**保存**▾（另存为… / 存为母版）。「新建」右侧的小三角仍管母版库。v3.5.0 起「新建▾」之后多了一组「**页签**▾」：点「页签」新建独立空白页签，点 ▾ 开页签管理浮窗（见下方「页签」节）。
+右侧六槽：**分屏**▾（主按钮切仅编辑 / 分屏 / 仅预览，▾ 里切深浅主题）、**打开**▾（导入外部 Markdown / 最近文件与切换；v3.7.0 起同一按钮也可选 docx / xlsx / xls / xlsb / ods / csv / pdf / 图片，在当前页签的预览栏里只读查看，见下方「参考视图」节）、**打印**▾（镜像打印）、**导出**▾（主按钮出 HTML，▾ 里 PDF / Word）、**配置**（主按钮＝关于与快捷键；▾ 里排版 / run / AI）、**保存**▾（另存为… / 存为母版）。「新建」右侧的小三角仍管母版库。v3.5.0 起「新建▾」之后多了一组「**页签**▾」：点「页签」新建独立空白页签，点 ▾ 开页签管理浮窗（见下方「页签」节）。
 
 「跟随」不再是工具栏按钮：它在**预览栏横栏最左边**，与「参考线」并排，同为勾选框。
 
 ## 页签（v3.5.0）
 
-同一个窗口可以同时开多个页签，每个页签是一份独立的编辑器：文档内容、撤销栈、选区、查找、AI 面板、run 结果、元数据、批注与自动落盘计时器都互不影响。
+同一个窗口可以同时开多个页签，每个页签是一份独立的编辑器：文档内容、撤销栈、选区、查找、AI 面板、run 结果、元数据、批注与自动落盘计时器都互不影响。页签只管理可编辑文档；参考类文件不占页签、不进页签管理浮窗，只作为当前页签预览栏里的一页，见下方「参考视图」节。
 
 - **新建页签**：工具栏「新建▾」右侧的「**页签**」按钮。点主体新建一个空白页签并切过去（初始化同「新建」：`@@ meta` 两行、光标第 2 行、未保存）。
 - **「新建」与「页签」的区别**：「新建」是在当前页签里原地新建一份文档；「页签」是另开一个空白页签。打开、保存、导出、打印等按钮也都只作用于当前活动页签。
@@ -55,17 +55,18 @@ The interface is bilingual. The small **EN / 中** button in the status bar swit
 - **全局设置**：主题、语言、视图、跟随、排版设置、AI 配置、run 库、母版库、最近文件对所有页签共用，在任一页签改动会立刻同步到其它页签。
 - 页签只在应用窗口 / `/shell` 入口下出现；直接用浏览器打开根地址 `/` 是单页模式，工具栏不显示页签按钮，行为与旧版一致。
 
-## 只读打开（v3.6.0）
+## 参考视图（v3.7.0）
 
-同一个编辑器、同一个页签里，除了写 Markdown，也可以只读查看常用参考文件：打开 docx、表格、PDF 或图片就在当前页签进入只读查看层；写 Markdown 的编辑层与它之间随时切换。只读打开不是新的页签类型——每个页签都同时支持编辑与只读查看。
+同一个页签里，除了写 Markdown，还可以在右侧**预览栏**里只读查看常用参考文件：打开 docx、表格、PDF 或图片，它只占当前页签预览栏里的一页，不新建页签、不替换编辑文档，左侧编辑栏继续写字，方便对照抄写。
 
 - **支持格式**：`.docx`（按版式渲染：页面、段落、表格、图片、页眉页脚）、`.xlsx` `.xls` `.xlsb` `.ods` `.csv`（多工作表标签切换、合并单元格、列宽；公式显示计算值）、`.pdf`（本地 pdf.js：连续滚动、按页懒渲染、上一页 / 下一页 / 页码跳转）、图片 `.png` `.jpg` `.jpeg` `.gif` `.webp` `.bmp` `.svg` `.ico`（显示像素尺寸与文件大小）。
 - **不做的格式**：`.doc`、`.pptx`、`.tif` 等旧版或其它二进制格式不假装支持——toast 提示「不支持只读打开 <文件名>（该格式暂不支持）」，并带「用系统程序打开」按钮，当前文档不变。`.txt` 仍走编辑层，行为不变。
-- **只读操作条**：只读层顶部一条细栏——文件名、「只读」徽标、缩放控件（适应宽度 / − / 百分比 / ＋ / 1:1；PDF 另有上一页 / 页码 / 下一页）、「用系统程序打开」。状态栏显示「只读：<文件名>」与「只读文档」；页签管理浮窗里该行带「只读」徽标，关闭时一次点击即关。
-- **写入类按钮置灰**：格式化组、保存（含保存 ▾）、导出（含导出 ▾）、打印（含打印 ▾）、配置 ▾ 里的「排版设置」「run 库」置灰并提示「只读文档不可用」；`Ctrl+S` 被拦下并提示「只读文档不可保存」。新建 ▾、页签 ▾、打开 ▾、分屏 ▾、配置 ▾ 其余项（使用手册 / AI 设置）照常可用。
-- **回到编辑层**：点「新建」（或 `Ctrl+N`）得到一份空白新文档；用「打开」选 md / smd / smdm / txt，或从最近文件、内置文档切换，都回到编辑层。从浮窗切到别的页签再切回，只读层保持原状。
-- **不落盘**：只读打开不写草稿、批注、元数据、最近文件，不生成同名 `.assets` 目录或 `.mde` 档案，也不改动被打开的文件本身（文件字节与修改时间不变）；关闭窗口不会因只读页签弹出未保存提醒。
-- **限制**：单表超过 5,000 行或 200 列时只显示前一部分并在表上方提示（总单元格数上限 120,000）；加密或损坏的 PDF、docx 里的 SmartArt 与嵌入对象等复杂结构不能渲染，页内报错并可「用系统程序打开」；首次打开某种格式时会加载对应的本地查看库（`viewers/`，随安装包内置，断网可用），大文件首屏略慢；拖拽、粘贴文件到编辑区仍是原来的 low runner 数据池通道，不接只读打开。
+- **预览栏参考切换条**：`跟随 / 参考线` 那条横栏最左侧，出现「实时预览」按钮与每个参考文件的标签（文件名即标签，悬停看完整路径），点标签切换、点 × 关闭；最后一个参考关闭后回到实时预览、横栏恢复原样。切换页签时各自的参考列表互不串，关掉页签随之销毁；「页签」新建与页签管理浮窗只列可编辑页签，`Alt+←/→` 也只在可编辑页签之间切换。
+- **参考视图操作条**：预览栏顶部一条细栏——当前参考文件名、「只读」徽标、缩放控件（适应宽度 / − / 百分比 / ＋ / 1:1；PDF 另有上一页 / 页码 / 下一页）、「用系统程序打开」。这里的「只读」只指参考文件本身，状态栏仍显示当前编辑文档的状态。
+- **写入能力不受影响**：参考视图打开期间，左侧编辑区照常输入，格式化组、保存（含保存 ▾）、导出（含导出 ▾）、打印（含打印 ▾）、配置 ▾ 里的「排版设置」「run 库」与 `Ctrl+S` 全部照常可用，自动落盘与草稿机制也按编辑文档原本的节奏运行。
+- **切回实时预览**：点参考条最左侧「实时预览」即可回到当前编辑文档的实时渲染；点「新建」（或 `Ctrl+N`）或打开 md / smd / smdm / txt 也会切回实时预览，但本页签的参考列表保留，可随时再点标签切回。
+- **不落盘**：参考文件只读，不写草稿、批注、元数据、最近文件，不生成同名 `.assets` 目录或 `.mde` 档案，也不改动被打开的文件本身（文件字节与修改时间不变）。
+- **限制**：单表超过 5,000 行或 200 列时只显示前一部分并在表上方提示（总单元格数上限 120,000）；加密或损坏的 PDF、docx 里的 SmartArt 与嵌入对象等复杂结构不能渲染，页内报错并可「用系统程序打开」；首次打开某种格式时会加载对应的本地查看库（`viewers/`，随安装包内置，断网可用），大文件首屏略慢；拖拽、粘贴文件到编辑区仍是原来的 low runner 数据池通道，不接参考视图。
 
 ## 基础语法
 

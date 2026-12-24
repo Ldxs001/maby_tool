@@ -62,12 +62,25 @@
   }
   @keyframes mdeSpin{to{transform:rotate(360deg);}}
   #main{flex:1 1 auto; display:flex; min-height:0;}
-  /* v3.6.0 只读打开：只读查看层（#roLayer，与编辑层同页签）与写入类按钮置灰 */
-  .tb-btn:disabled,.tb-btn.ro-off{opacity:.45;cursor:not-allowed;}
-  #roLayer{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg);outline:none;}
-  #roLayer[hidden]{display:none;}
-  body.ro-mode #outline,body.ro-mode #editorPane,body.ro-mode #previewPane{display:none;}
-  #roBar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;
+/* v3.7.0 参考视图：只读参考文件只在预览栏内显示，左侧编辑栏与顶栏写入按钮不受影响 */
+.tb-btn:disabled,.tb-btn.ro-off{opacity:.45;cursor:not-allowed;}
+#roLayer{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;
+  min-width:0;min-height:0;background:var(--preview-bg);outline:none;}
+#roLayer[hidden]{display:none;}
+#previewPane.ref-on > #preview{display:none !important;}
+#refTabs{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;}
+#refTabs[hidden]{display:none;}
+.ref-tab{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:11.5px;
+  padding:2px 5px 2px 8px;border:1px solid var(--border);border-radius:5px;
+  background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;max-width:150px;}
+.ref-tab:hover{border-color:var(--accent);color:var(--text);}
+.ref-tab[aria-current="true"]{color:var(--text);border-color:var(--accent);background:var(--panel);}
+.ref-tab .ref-nm{overflow:hidden;text-overflow:ellipsis;}
+.ref-tab .ref-x{display:inline-flex;align-items:center;justify-content:center;
+  width:15px;height:15px;border:0;border-radius:3px;background:transparent;
+  color:var(--muted);font:inherit;font-size:13px;line-height:1;cursor:pointer;padding:0;}
+.ref-tab .ref-x:hover{background:var(--accent-soft);color:var(--text);}
+#roBar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;
     background:var(--panel);border-bottom:1px solid var(--border);white-space:nowrap;overflow-x:auto;}
   #roName{font-weight:600;max-width:36vw;overflow:hidden;text-overflow:ellipsis;}
   #roBadge{flex:0 0 auto;font-size:11px;padding:1px 7px;border-radius:10px;color:#fff;background:var(--accent);}
@@ -1390,6 +1403,7 @@
   </section>
   <section id="previewPane" class="pane">
     <div id="pvbar">
+      <div id="refTabs" hidden></div>
       <label title="预览跟随编辑区滚动（仅分屏模式生效）：勾选开启、去勾关闭，两栏各滚各的"><input id="pvFollow" type="checkbox" checked><span>跟随</span></label>
       <label title="页边参考线：在预览里画出这张纸的四边与版心。纸边界=灰实线，版心=红虚线，顶边距带里标注四边距实测值。只作用于预览，打印与导出都不含参考线"><input id="pvGuide" type="checkbox"><span>参考线</span></label>
       <span class="pv-mm">
@@ -1417,28 +1431,29 @@
     </div>
     <!-- 兜底打印通道：宿主没有打印能力时（在浏览器里打开）才用，永不显示 -->
     <iframe id="pagedFrame" title="打印通道" aria-hidden="true" tabindex="-1"></iframe>
-  </section>
-  <!-- v3.6.0 只读打开：只读查看层（同一页签内，覆盖编辑区/预览/大纲；工具栏保留、写入类按钮置灰） -->
-  <div id="roLayer" hidden tabindex="-1">
-    <div id="roBar">
-      <span id="roName"></span><span id="roBadge">只读</span>
-      <span id="roPdfNav" hidden>
-        <button id="roPdfPrev" title="上一页">‹</button>
-        <input id="roPdfPg" type="text" inputmode="numeric" value="1">
-        <span id="roPdfTotal">/ 0</span>
-        <button id="roPdfNext" title="下一页">›</button>
-      </span>
-      <span id="roInfo"></span>
-      <span class="ro-sp"></span>
-      <button id="roFit" title="适应宽度">适应宽度</button>
-      <button id="roOut" title="缩小">−</button>
-      <span id="roPct">100%</span>
-      <button id="roIn" title="放大">＋</button>
-      <button id="roOne" title="实际大小">1:1</button>
-      <button id="roSys" title="用系统默认程序打开这个文件">用系统程序打开</button>
+    <!-- v3.7.0 参考视图：只读参考文件只占当前页签预览栏的一页；@pvbar 里的 #refTabs 负责切换，
+         左侧编辑栏、顶栏写入按钮与页签管理完全不受影响 -->
+    <div id="roLayer" hidden tabindex="-1">
+      <div id="roBar">
+        <span id="roName"></span><span id="roBadge" title="参考文件只读，不影响左侧编辑">只读</span>
+        <span id="roPdfNav" hidden>
+          <button id="roPdfPrev" title="上一页">‹</button>
+          <input id="roPdfPg" type="text" inputmode="numeric" value="1">
+          <span id="roPdfTotal">/ 0</span>
+          <button id="roPdfNext" title="下一页">›</button>
+        </span>
+        <span id="roInfo"></span>
+        <span class="ro-sp"></span>
+        <button id="roFit" title="适应宽度">适应宽度</button>
+        <button id="roOut" title="缩小">−</button>
+        <span id="roPct">100%</span>
+        <button id="roIn" title="放大">＋</button>
+        <button id="roOne" title="实际大小">1:1</button>
+        <button id="roSys" title="用系统默认程序打开这个文件">用系统程序打开</button>
+      </div>
+      <div id="roBody"></div>
     </div>
-    <div id="roBody"></div>
-  </div>
+  </section>
 </main>
 <footer id="status">
   <button id="btnRunAll" hidden title="运行全部 @@ MDE 执行点（手动模式）">▶ 运行</button>
@@ -7892,11 +7907,10 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   document.getElementById('btnConfigMore').addEventListener('click',function(ev){
     ev.stopPropagation();
     if(!rmenu.hidden){rmenu.hidden=true;return;}
-    var _ro=!!(_MDE_RO&&_MDE_RO.on);
     rmenuShow(this,[
       {t:'使用手册（图解）',run:function(){hbOpen();}},
-      {t:'排版设置',dis:_ro,run:function(){tsOpen();}},
-      {t:'run 库（low runner）',dis:_ro,run:function(){lrOpen();}},
+      {t:'排版设置',run:function(){tsOpen();}},
+      {t:'run 库（low runner）',run:function(){lrOpen();}},
       {t:'AI 设置',run:function(){llmOpen();}}
     ]);
   });
@@ -8991,7 +9005,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function getDraft(p){ if(!p)return null; var m=loadDrafts(); return Object.prototype.hasOwnProperty.call(m,p)?m[p]:null; }
   function setDraft(p,v){ if(!p)return; var m=loadDrafts(); if(v===undefined||v===null){delete m[p];}else{m[p]=v;} saveDrafts(m); }
   function applyDocWithDraft(path, txt, okLabel){
-    /* v3.6.0：打开 md/txt（或切内置文档）即离开只读层，回到编辑层 */
+    /* v3.7.0：打开 md/txt（或切内置文档）切回实时预览，保留本页签参考列表 */
     if(_MDE_RO&&_MDE_RO.on) exitReadOnly();
     var sb=document.getElementById('btnSave');
     sb.disabled=false; sb.style.opacity='1';
@@ -9679,7 +9693,6 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     if(e.isComposing)return;
     if(kbMatch(e,'save')){
       e.preventDefault();
-      if(_MDE_RO&&_MDE_RO.on){ showToast(T('只读文档不可保存')); return; }
       saveToDisk(false);
     }
   });
@@ -11247,7 +11260,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     }
   }
   function newDoc(){
-    if(_MDE_RO&&_MDE_RO.on) exitReadOnly();   /* v3.6.0：新建即离开只读层 */
+    if(_MDE_RO&&_MDE_RO.on) exitReadOnly();   /* v3.7.0：新建切回实时预览，保留本页签参考列表 */
     currentFile = null; currentBuiltin = -1; currentBase = null;
     _tplOrigin = '';   /* v2.28.0：新建的普通文档与母版无关（从母版新建会在之后重新赋值） */
     /* 新文档是新的生命周期：自动落盘要重新有一次「弹另存为」的机会 */
@@ -12150,7 +12163,6 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     if(pane&&pane.classList.contains('pp-on'))closePagedPreview();
   });
   function diskNow(){
-    if(_MDE_RO&&_MDE_RO.on)return;   /* v3.6.0：只读层不落盘 */
     if(!dirty)return;
     saveToDisk(true);        /* 与手动保存同一个出口；无路径时静默跳过，不弹窗 */
   }
@@ -12221,7 +12233,6 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   var IM_KEYMAP = {};            /* key -> {kind, el} 便于回读配置 */
 
   function imOpen(){
-    if(_MDE_RO&&_MDE_RO.on){ showToast(T('只读文档不可用')); return; }   /* v3.6.0：只读层不改正文 */
     var ov = document.getElementById('importOverlay');
     ov.hidden = false;
     /* 映射表的 group/label/dst/draw 由后端按语言返回，所以语言变了必须重取；
@@ -12752,13 +12763,14 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       if(ss.textContent===msg){ ss.textContent=prev; ss.className=prevCls; }
     },8000);
   }
-  /* ══════════════ v3.6.0 只读打开（docx / xlsx / xls / xlsb / ods / csv / pdf / 图片）══════════════
-     - 不是新概念：同一编辑器、同一页签内，md/smd/smdm/txt 照旧走编辑层；上方清单进只读查看层。
-     - 只读层用 GET /api/ref 取二进制（只读，不写盘/不清理资产/不走 /api/file），
-       不写草稿/元数据/批注/最近文件；写入类按钮置灰，Ctrl+S 拦下并提示。
-     - 查看库全部本地 viewers/，按需懒加载（首次进对应格式才插 script / import()）。
-     - 退出只读层：点「新建」（newDoc）或打开 md/txt（applyDocWithDraft）→ exitReadOnly。 */
-  var _MDE_RO={on:false,path:'',kind:'',name:'',token:0,zoom:1,fitMode:false,
+  /* ══════════════ v3.7.0 参考视图（docx / xlsx / xls / xlsb / ods / csv / pdf / 图片）══════════════
+     - 页签只管可编辑文档；参考类文件不占页签、不进页签管理、不参与 Alt+←/→。
+     - 参考文件是当前页签「预览栏里的一页」：#pvbar 里的 #refTabs 管理（实时预览 / 各参考文件切换 / 关闭），
+       #roLayer 只覆盖 #previewPane 的预览内容区；左侧编辑栏继续写字，顶栏写入按钮全部照常可用。
+     - 每个页签是一个 iframe，因此 refs 列表天然按页签独立、关页签随之销毁。
+     - 只读通道 GET /api/ref（不写盘/不清理资产/不走 /api/file），查看库本地 viewers/ 按需懒加载。
+     - 打开可编辑文档或「新建」时切回实时预览（exitReadOnly），但保留本页签的参考列表。 */
+  var _MDE_RO={on:false,active:-1,refs:[],path:'',kind:'',name:'',token:0,zoom:1,fitMode:false,
     zoomEl:null,imgW:0,imgH:0,imgSize:0,url:'',
     pdfLib:null,_pdfP:null,pdfDoc:null,pdfPages:[],pdfObs:null,pdfBaseW:595,pdfBaseH:842,pdfCur:1,
     sheetWb:null,sheetIdx:0};
@@ -12767,7 +12779,6 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   var _RO_IMG_RE=/\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i;
   var _RO_MAX_ROWS=5000, _RO_MAX_COLS=200, _RO_MAX_CELLS=120000;
   var _RO_PDF_K=96/72;   /* PDF 的 100% 按 96dpi 屏幕口径（pdf.js scale 1 = 72dpi） */
-  var _RO_OFF_IDS=['btnSave','btnSaveMore','btnExportHtml','btnExportMore','btnExportPaged','btnPrintMore','btnSaveAs','btnTypeset','btnRun'];
 
   /* v3.5.0 页签按钮词条（v3.6.1 从文件末尾移到这里）：必须早于 initLang 首次
      applyLang —— 否则英文启动时扫描 #toolbar 取不到词条，「页签」按钮与其
@@ -12801,6 +12812,10 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   I18N_EN["仅显示前 {0} 列"]="Showing the first {0} columns only";
   I18N_EN["打开失败：{0}"]="Open failed: {0}";
   I18N_EN["浏览器兜底拿不到完整路径，无法只读打开该文件；请用桌面程序（MarkdownEditor.exe）打开。"]="The browser fallback cannot see the full path, so this file cannot be opened read-only; open it with the desktop app (MarkdownEditor.exe).";
+  I18N_EN["实时预览"]="Live preview";
+  I18N_EN["切回当前文档的实时预览"]="Switch back to the live preview of the current document";
+  I18N_EN["关闭参考：{0}"]="Close reference: {0}";
+  I18N_EN["参考文件只读，不影响左侧编辑"]="Reference files are read-only; editing on the left is unaffected";
 
   function _roFmtSize(n){
     n=+n||0;
@@ -12843,41 +12858,54 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       fn:function(){ _roOpenSys(p); }
     });
   }
-  /* 编辑层/只读层分流：返回 true 表示已由只读通道处理（调用方不再走编辑路径） */
+  /* 编辑层/参考视图分流：返回 true 表示已由参考通道处理（调用方不再走编辑路径） */
   function _roHandlePath(p){
     var k=_roKindOf(p);
-    if(k==='view'){ enterReadOnly(p); return true; }
+    if(k==='view'){ openRef(p); return true; }
     if(k==='unsupported'){ _roDeny(p); return true; }
     return false;
   }
-  function _roSetDis(el,on){
-    if(!el)return;
-    if(on){
-      if(el.getAttribute('data-ro-dis')==='1')return;
-      el.setAttribute('data-ro-dis','1');
-      el.setAttribute('data-ro-title',el.title||'');
-      el.disabled=true; el.classList.add('ro-off');
-      el.title=T('只读文档不可用');
-    }else{
-      if(el.getAttribute('data-ro-dis')!=='1')return;
-      el.removeAttribute('data-ro-dis');
-      el.disabled=false; el.classList.remove('ro-off');
-      var ot=el.getAttribute('data-ro-title');
-      if(ot!==null) el.title=ot;
-      el.removeAttribute('data-ro-title');
+  /* 参考切换条（#pvbar 内）：实时预览 + 本页签的参考文件标签（可切换、可关闭） */
+  function _roRenderTabs(){
+    var box=document.getElementById('refTabs'); if(!box)return;
+    var st=_MDE_RO;
+    box.hidden=!st.refs.length;
+    box.innerHTML='';
+    var live=document.createElement('button');
+    live.type='button'; live.className='ref-tab'; live.id='roLive';
+    live.setAttribute('aria-current',st.on?'false':'true');
+    live.title=T('切回当前文档的实时预览');
+    var ln=document.createElement('span'); ln.className='ref-nm'; ln.textContent=T('实时预览');
+    live.appendChild(ln);
+    live.addEventListener('click',_roShowLive);
+    box.appendChild(live);
+    for(var i=0;i<st.refs.length;i++){
+      (function(idx){
+        var r=st.refs[idx];
+        var b=document.createElement('div');
+        b.className='ref-tab'; b.setAttribute('role','button'); b.tabIndex=0;
+        b.setAttribute('aria-current',(st.on&&st.active===idx)?'true':'false');
+        b.title=r.path;
+        var nm=document.createElement('span'); nm.className='ref-nm'; nm.textContent=r.name;
+        var x=document.createElement('button'); x.type='button'; x.className='ref-x';
+        x.title=TF('关闭参考：{0}',r.name); x.textContent='×';
+        x.addEventListener('click',function(e){ e.stopPropagation(); _roCloseRef(idx); });
+        b.addEventListener('click',function(){ _roActivate(idx); });
+        b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); _roActivate(idx); } });
+        b.appendChild(nm); b.appendChild(x);
+        box.appendChild(b);
+      })(i);
     }
+    if(st.on) _roLayout();
   }
-  function _roApplyDisabled(on){
-    for(var i=0;i<_RO_OFF_IDS.length;i++) _roSetDis(document.getElementById(_RO_OFF_IDS[i]),on);
-    var fb=document.getElementById('fmtBtns');
-    if(fb){ var bs=fb.querySelectorAll('button'); for(var j=0;j<bs.length;j++) _roSetDis(bs[j],on); }
+  /* #roLayer 紧贴 #pvbar 底沿，只覆盖预览内容区 */
+  function _roLayout(){
+    var ly=document.getElementById('roLayer'); if(!ly)return;
+    var bar=document.getElementById('pvbar');
+    ly.style.top=((bar&&bar.offsetHeight)||0)+'px';
   }
-  /* v3.6.1：只读中切换界面语言 → 重写置灰按钮的 title（它按置灰时的语言写入） */
-  window.__mdeRoRelang=function(){
-    if(!(_MDE_RO&&_MDE_RO.on)) return;
-    var els=document.querySelectorAll('[data-ro-dis="1"]');
-    for(var i=0;i<els.length;i++){ if(els[i].disabled) els[i].title=T('只读文档不可用'); }
-  };
+  /* 界面语言切换时重绘参考条（实时预览 / 关闭参考 tooltip） */
+  window.__mdeRoRelang=function(){ try{ _roRenderTabs(); }catch(e){} };
   function _roClear(){
     var st=_MDE_RO;
     if(st.url){ try{ URL.revokeObjectURL(st.url); }catch(e){} st.url=''; }
@@ -12890,43 +12918,64 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     var nav=document.getElementById('roPdfNav'); if(nav) nav.hidden=true;
     var info=document.getElementById('roInfo'); if(info) info.textContent='';
   }
-  function exitReadOnly(){
+  /* 切回当前文档实时预览：不清空参考列表，随时可再切回 */
+  function _roShowLive(){
     var st=_MDE_RO;
-    if(!st.on)return;
-    st.on=false; st.token++;
+    st.on=false; st.active=-1; st.token++;
     _roClear();
     st.path=''; st.name='';
-    document.body.classList.remove('ro-mode');
-    _roApplyDisabled(false);
     var ly=document.getElementById('roLayer'); if(ly) ly.hidden=true;
+    var pp=document.getElementById('previewPane'); if(pp) pp.classList.remove('ref-on');
+    _roRenderTabs();
   }
-  function enterReadOnly(p){
+  function exitReadOnly(){ _roShowLive(); }
+  function _roCloseRef(i){
     var st=_MDE_RO;
-    if(st.on) _roClear();
-    st.on=true; st.path=p; st.name=String(p).replace(/^.*[\\\/]/,''); st.token++;
+    if(i<0||i>=st.refs.length)return;
+    st.refs.splice(i,1);
+    if(st.on){
+      if(!st.refs.length){ _roShowLive(); return; }
+      if(st.active===i) _roActivate(Math.min(i,st.refs.length-1));
+      else {
+        if(st.active>i) st.active--;
+        if(st.active>=st.refs.length) st.active=st.refs.length-1;
+        _roRenderTabs();
+      }
+    }else _roRenderTabs();
+  }
+  function _roActivate(i){
+    var st=_MDE_RO;
+    if(i<0||i>=st.refs.length)return;
+    _roClear();
+    st.on=true; st.active=i; st.path=st.refs[i].path; st.name=st.refs[i].name; st.token++;
     var tk=st.token;
-    currentFile=null; currentBase=null; currentBuiltin=-1; _tplOrigin='';
-    dirty=false;
-    document.body.classList.add('ro-mode');
-    _roApplyDisabled(true);
-    var ly=document.getElementById('roLayer'); if(ly) ly.hidden=false;
+    var pp=document.getElementById('previewPane'); if(pp) pp.classList.add('ref-on');
+    var ly=document.getElementById('roLayer');
+    if(ly){ ly.hidden=false; _roLayout(); }
     var nm=document.getElementById('roName'); if(nm) nm.textContent=st.name;
     var pct=document.getElementById('roPct'); if(pct) pct.textContent='100%';
     var nav=document.getElementById('roPdfNav'); if(nav) nav.hidden=true;
     var info=document.getElementById('roInfo'); if(info) info.textContent='';
-    var sf=document.getElementById('statFile'); if(sf){ sf.textContent=TF('只读：{0}', st.name); sf.className=''; }
-    document.title='MDEditor - '+st.name;
-    var ss=document.getElementById('statSave'); if(ss){ ss.textContent=T('只读文档'); ss.className='saved'; }
     var body=document.getElementById('roBody');
     if(body){ body.innerHTML='<div class="ro-loading">'+escapeHtml(T('正在加载只读文档…'))+'</div>'; body.scrollTop=0; }
-    try{ tabReport(); }catch(e){}
-    var low=String(p).toLowerCase(), pr;
-    if(/\.docx$/.test(low)) pr=_roDocx(p,tk);
-    else if(/\.pdf$/.test(low)) pr=_roPdf(p,tk);
-    else if(_RO_IMG_RE.test(low)) pr=_roImg(p,tk);
-    else pr=_roSheet(p,tk);
+    _roRenderTabs();
+    var low=String(st.path).toLowerCase(), pr;
+    if(/\.docx$/.test(low)) pr=_roDocx(st.path,tk);
+    else if(/\.pdf$/.test(low)) pr=_roPdf(st.path,tk);
+    else if(_RO_IMG_RE.test(low)) pr=_roImg(st.path,tk);
+    else pr=_roSheet(st.path,tk);
     try{ Promise.resolve(pr).catch(function(){}); }catch(e){}
   }
+  /* 打开参考文件：加入当前页签的预览栏参考列表并激活（不动编辑内容与页签状态） */
+  function openRef(p){
+    var st=_MDE_RO, norm=String(p).replace(/\\/g,'/').toLowerCase();
+    for(var i=0;i<st.refs.length;i++){
+      if(String(st.refs[i].path).replace(/\\/g,'/').toLowerCase()===norm){ _roActivate(i); return; }
+    }
+    st.refs.push({path:p,name:String(p).replace(/^.*[\\\/]/,'')});
+    _roActivate(st.refs.length-1);
+  }
+  window.__mdeOpenRefPath=_roHandlePath;
   function _roFail(msg, path){
     var body=document.getElementById('roBody');
     if(!body)return;
@@ -12985,7 +13034,9 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   }
   var _roRzTimer=null;
   window.addEventListener('resize',function(){
-    if(!_MDE_RO.on||!_MDE_RO.fitMode)return;
+    if(!_MDE_RO.on)return;
+    _roLayout();
+    if(!_MDE_RO.fitMode)return;
     if(_roRzTimer)clearTimeout(_roRzTimer);
     _roRzTimer=setTimeout(_roPickZoom,120);
   });
@@ -14563,10 +14614,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       var d=ev.data||{};
       if(d.type==='mde:focus'){
         try{ window.focus(); }catch(e){}
-        try{
-          if(_MDE_RO&&_MDE_RO.on){ var rl=document.getElementById('roLayer'); if(rl) rl.focus(); }
-          else editor.focus();
-        }catch(e){}
+        try{ editor.focus(); }catch(e){}
       }
     });
     document.addEventListener('keydown',function(e){
@@ -14600,13 +14648,11 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   function tabReport(){
     if(!_MDE_TAB_ID) return;
     var sf=document.getElementById('statFile');
-    var ro=!!(_MDE_RO&&_MDE_RO.on);
     var st={type:'mde:state',tabId:_MDE_TAB_ID,
-      title:ro?(_MDE_RO.name||''):((sf&&sf.textContent)||''),
-      path:ro?(_MDE_RO.path||null):(currentFile||null),
-      dirty:ro?false:!!(typeof dirty!=='undefined'&&dirty),
-      readonly:ro};
-    var sig=st.title+'|'+(st.path||'')+'|'+(st.dirty?'1':'0')+'|'+(st.readonly?'1':'0');
+      title:(sf&&sf.textContent)||'',
+      path:currentFile||null,
+      dirty:!!(typeof dirty!=='undefined'&&dirty)};
+    var sig=st.title+'|'+(st.path||'')+'|'+(st.dirty?'1':'0');
     if(sig===_tabLastSig) return;
     _tabLastSig=sig;
     try{ window.parent.postMessage(st, location.origin); }catch(e){}

@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 wUwproject. Licensed under GNU AGPL v3 (or later).
-"""v3.6.0 只读打开守门测试（方案-页签与只读打开-v3.5.0-v3.6.0.md §3.5）。
+"""v3.7.0 预览栏参考视图守门测试（v3.7.0 参考类文件只在预览栏显示）。
 
 分组：
-  A docx：渲染文本/表格、只读层显示、写入类按钮置灰、状态栏、无 dirty
+  A docx：渲染文本/表格、参考条显示、编辑区与写入按钮不受影响、状态栏不变
   B xlsx：两表切换、合并单元格 colspan、公式显示计算值
   C xls / xlsb / ods / csv：各能打开读出单元格；csv 分号/引号/BOM
   D pdf：canvas 出现且尺寸 > 0、总页数、缩放、翻页
   E 图片：png / svg 加载成功；svg 内 script 不执行
   F 不支持 .doc：toast 提示 + 「用系统程序打开」，当前文档不变
   G .txt：仍进编辑层可编辑
-  H 只读 → 编辑：只读层点「新建」→ 编辑层空白、按钮恢复；打开 md → 编辑层
-  I 只读不改磁盘：mtime/哈希不变；/api/file 未被调用；不产生 .assets/.mde
+  H 参考 → 实时预览：点「新建」或打开 md 切回实时预览、参考列表保留
+  I 参考不改磁盘：mtime/哈希不变；/api/file 未被调用；不产生 .assets/.mde
   J /api/ref：白名单 200+Content-Type；未知扩展名 400；不存在 404；超大 413；无 CORS 头
-  K 壳页：只读页签浮窗只读徽标、只读页签一次关、关后自动补空白
+  K 壳页：参考文件不占页签（无 readonly）、页签管理只列可编辑页签
+  L 预览栏参考切换：左栏继续可写、实时预览/多参考切换与关闭、写入按钮可用
 
 夹具由 _gen_ro_fixtures.py 与 _gen_ro_sheets.cjs 生成（_test_ro_fixtures/）。
 不自占 18766，自取空闲端口、进程内起服务。
@@ -145,15 +146,24 @@ def ro_button_state(pg):
       const fb = document.querySelectorAll('#fmtBtns button');
       let fbd=fb.length, fben=0;
       fb.forEach(b=>{ if(!b.disabled) fben++; });
+      const rt=document.getElementById('refTabs');
+      const ly=document.getElementById('roLayer');
+      const pv=document.getElementById('previewPane');
+      const bar=document.getElementById('pvbar');
       return {save:dis('btnSave'), saveMore:dis('btnSaveMore'), exp:dis('btnExportHtml'),
         expMore:dis('btnExportMore'), paged:dis('btnExportPaged'), printMore:dis('btnPrintMore'),
         open:dis('btnOpen'), cfg:dis('btnConfig'), fmtTotal:fbd, fmtEnabled:fben,
-        roMode:document.body.classList.contains('ro-mode'),
-        roHidden:document.getElementById('roLayer').hidden,
+        roMode:pv.classList.contains('ref-on'),
+        roHidden:ly.hidden,
+        roInPreview:ly.parentElement===pv,
+        roTop:parseFloat(ly.style.top)||0,
+        pvbarH:bar.offsetHeight,
+        refTabsHidden:rt.hidden,
+        refTabs:Array.from(rt.querySelectorAll('.ref-tab')).map(b=>b.querySelector('.ref-nm').textContent),
         statFile:(document.getElementById('statFile').textContent||''),
         statSave:(document.getElementById('statSave').textContent||''),
         edDisp:getComputedStyle(document.getElementById('editorPane')).display,
-        pvDisp:getComputedStyle(document.getElementById('previewPane')).display,
+        pvDisp:getComputedStyle(pv).display,
         olDisp:getComputedStyle(document.getElementById('outline')).display};
     }""")
 
@@ -175,40 +185,48 @@ with sync_playwright() as p:
     pg.on("request", lambda r: reqs.append((r.method, r.url)))
     pg.goto(url_of(DOCX), wait_until="load")
     ok = wait_sel(pg, "#roLayer:not([hidden]) .ro-docx section.docx", 20000)
-    check("A1 只读层显示且 docx 渲染出纸张", ok)
+    check("A1 预览栏参考视图显示且 docx 渲染出纸张", ok)
     txt = pg.evaluate("document.querySelector('#roBody .ro-docx').textContent") if ok else ""
     check("A2 docx 段落/表格文本可见", ("只读测试文档" in txt) and ("Hello read-only docx." in txt)
           and ("甲" in txt) and ("乙" in txt) and ("1" in txt) and ("2" in txt), repr(txt[:80]))
     check("A3 docx 表格渲染为 <table>", pg.evaluate("document.querySelectorAll('#roBody .ro-docx table').length") >= 1)
     st = ro_button_state(pg)
-    check("A4 只读层覆盖编辑区/预览/大纲", st["edDisp"] == "none" and st["pvDisp"] == "none" and st["olDisp"] == "none", str(st))
-    check("A5 写入类按钮置灰（保存/导出/打印/格式化组）",
-          st["save"] is True and st["saveMore"] is True and st["exp"] is True and st["expMore"] is True
-          and st["paged"] is True and st["printMore"] is True and st["fmtTotal"] > 0 and st["fmtEnabled"] == 0,
+    check("A4 参考视图只在预览栏：编辑区/大纲仍可见，#roLayer 位于 #previewPane 内且紧贴 #pvbar",
+          st["edDisp"] != "none" and st["pvDisp"] != "none" and st["olDisp"] != "none"
+          and st["roInPreview"] is True and abs(st["roTop"] - st["pvbarH"]) <= 2, str(st))
+    check("A5 写入类按钮不置灰（编辑文档仍可保存/导出/格式化）",
+          st["save"] is False and st["saveMore"] is False and st["exp"] is False and st["expMore"] is False
+          and st["paged"] is False and st["printMore"] is False and st["fmtTotal"] > 0 and st["fmtEnabled"] == st["fmtTotal"],
           str(st))
     check("A6 打开/配置按钮保持可用", st["open"] is False and st["cfg"] is False)
-    check("A7 状态栏「只读：文件名」+ 只读文档", st["statFile"].startswith("只读：sample.docx") and st["statSave"] == "只读文档", str(st))
+    check("A7 状态栏仍是当前编辑文档（不显示只读）",
+          "只读" not in st["statFile"] and st["statSave"] != "只读文档", str(st))
     check("A8 无 dirty（statSave 不是编辑中）", "dirty" not in (pg.evaluate("document.getElementById('statSave').className") or ""))
-    check("A9 只读层操作条有文件名/只读徽标",
-          pg.evaluate("document.getElementById('roName').textContent") == "sample.docx"
-          and pg.evaluate("document.getElementById('roBadge').textContent") == "只读")
+    check("A9 参考条有「实时预览」+ 参考文件，操作条有文件名/只读徽标",
+          st["refTabsHidden"] is False and st["refTabs"] == ["实时预览", "sample.docx"]
+          and pg.evaluate("document.getElementById('roName').textContent") == "sample.docx"
+          and pg.evaluate("document.getElementById('roBadge').textContent") == "只读", str(st))
     page_errs_a = list(errs)
 
-    # ============ H（在 docx 页面上点「新建」）============
+    # ============ H（参考页面上点「新建」）============
     pg.click("#btnNew")
     time.sleep(0.4)
     st2 = ro_button_state(pg)
-    # 注：新建的未命名文档按既有口径禁用「保存」（无路径），其余写入按钮全部恢复可用
-    check("H1 只读层点「新建」→ 回编辑层、按钮恢复",
+    # 注：新建的未命名文档按既有口径禁用「保存」（无路径），其余写入按钮全部可用
+    check("H1 点「新建」→ 切回实时预览、参考列表保留、按钮不置灰",
           st2["roHidden"] is True and st2["roMode"] is False and st2["saveMore"] is False
           and st2["exp"] is False and st2["expMore"] is False and st2["paged"] is False
           and st2["printMore"] is False and st2["fmtEnabled"] == st2["fmtTotal"]
-          and st2["edDisp"] != "none" and st2["statFile"] == "未命名.md", str(st2))
-    check("H2 新建后正文为空白模板（@@ meta）",
-          pg.evaluate("document.getElementById('editor').textContent").startswith("@@ meta"))
+          and st2["edDisp"] != "none" and st2["statFile"] == "未命名.md"
+          and st2["refTabs"] == ["实时预览", "sample.docx"], str(st2))
+    check("H2 新建后正文为空白模板（@@ meta），点参考标签可切回",
+          pg.evaluate("document.getElementById('editor').textContent").startswith("@@ meta")
+          and pg.evaluate("""() => { const r=document.querySelectorAll('#refTabs .ref-tab')[1];
+              if(r) r.click(); return true; }""")
+          and wait_sel(pg, "#roLayer:not([hidden]) .ro-docx section.docx", 15000))
     ctx.close()
 
-    # 打开 md 走编辑层
+    # 打开 md 切回实时预览
     ctx, pg, errs = new_page()
     pg.goto(url_of(MD), wait_until="load")
     wait_js(pg, "document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
@@ -432,16 +450,15 @@ with sync_playwright() as p:
     code, hd, body = http_get(B + "/api/open-path?path=" + urllib.parse.quote(os.path.join(TMP, "missing.docx")))
     check("J12 /api/open-path 文件不存在 → 404", code == 404)
 
-    # ================= K. 壳页只读页签 =================
-    print("---- K. 壳页只读页签 ----")
+    # ================= K. 壳页：参考文件不占页签 =================
+    print("---- K. 壳页参考不占页签 ----")
     ctx, pg, errs = new_page(1360, 860)
     pg.goto(B + "/shell?file=" + urllib.parse.quote(DOCX), wait_until="load")
-    ok = wait_js(pg, "(() => { const t=window.__mdeTabs&&window.__mdeTabs(); return !!(t&&t.tabs&&t.tabs.length===1&&t.tabs[0].ready&&t.tabs[0].readonly); })()", 25000)
+    ok = wait_js(pg, "(() => { const t=window.__mdeTabs&&window.__mdeTabs(); return !!(t&&t.tabs&&t.tabs.length===1&&t.tabs[0].ready); })()", 25000)
     tb = pg.evaluate("window.__mdeTabs()")
-    check("K1 壳页只读文件：页签上报 readonly=true、无 dirty",
-          ok and tb["tabs"][0]["readonly"] is True and tb["tabs"][0]["dirty"] is False
-          and tb["tabs"][0]["title"] == "sample.docx", str(tb)[:200])
-    # 打开浮窗（点 iframe 里的「页签 ▾」）
+    check("K1 壳页打开 docx：仍只有 1 个可编辑页签、无 readonly",
+          ok and not tb["tabs"][0].get("readonly") and tb["tabs"][0]["dirty"] is False
+          and tb["tabs"][0]["title"] != "sample.docx", str(tb)[:200])
     fr = None
     for el in pg.query_selector_all("iframe.tab-frame"):
         fr = el.content_frame()
@@ -450,15 +467,71 @@ with sync_playwright() as p:
     except Exception:
         pass
     okf = wait_sel(pg, "#tabFloat .tf-row", 6000)
-    row = pg.evaluate("(() => { const r=document.querySelector('#tabFloat .tf-row'); return r?{html:r.innerHTML, ro:(r.querySelector('.tf-ro')||{}).textContent||'', dot:!!r.querySelector('.tf-dot')}:null; })()")
-    check("K2 浮窗行显示「只读」徽标且无未保存圆点", okf and bool(row) and row["ro"] == "只读" and row["dot"] is False, str(row)[:160])
-    pg.click("#tabFloat .tf-row .tf-close")
-    time.sleep(0.6)
-    tb2 = pg.evaluate("window.__mdeTabs()")
-    check("K3 只读页签一次点击即关，自动补空白页签",
-          tb2["tabs"][0]["readonly"] is False and tb2["tabs"][0]["dirty"] is False
-          and "未命名" in (tb2["tabs"][0]["title"] or ""), str(tb2)[:200])
-    check("K4 壳页只读场景无 pageerror", len(errs) == 0, str(errs[:2]))
+    rows = pg.evaluate("Array.from(document.querySelectorAll('#tabFloat .tf-row')).map(r=>({ro:(r.querySelector('.tf-ro')||{}).textContent||'', dot:!!r.querySelector('.tf-dot')}))")
+    check("K2 浮窗只列可编辑页签、无只读徽标", okf and len(rows) == 1 and rows[0]["ro"] == "" and rows[0]["dot"] is False, str(rows)[:160])
+    # 点「页签」主体新建可编辑页签，参考列表按页签独立
+    try:
+        fr.click("#btnTabNew")
+    except Exception:
+        pass
+    ok2 = wait_js(pg, "(() => { const t=window.__mdeTabs&&window.__mdeTabs(); return !!(t&&t.tabs&&t.tabs.length===2&&t.tabs[1].ready); })()", 15000)
+    frames = [el.content_frame() for el in pg.query_selector_all("iframe.tab-frame")]
+    rt_counts = []
+    for f in frames:
+        try:
+            rt_counts.append(f.evaluate("(() => { const r=document.getElementById('refTabs'); return r && !r.hidden ? r.querySelectorAll('.ref-tab').length : 0; })()"))
+        except Exception:
+            rt_counts.append(-1)
+    check("K3 新建可编辑页签后参考列表按页签独立（新页签无参考）",
+          ok2 and 2 in rt_counts and 0 in rt_counts, str(rt_counts))
+    check("K4 壳页参考场景无 pageerror", len(errs) == 0, str(errs[:2]))
+    ctx.close()
+
+    # ================= L. 预览栏参考切换 + 左栏继续可写 =================
+    print("---- L. 预览栏参考切换 ----")
+    ctx, pg, errs = new_page()
+    pg.goto(url_of(MD), wait_until="load")
+    wait_js(pg, "document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
+    ok = pg.evaluate("""() => { window.__mdeOpenRefPath(%s); return true; }""" % json.dumps(DOCX))
+    ok = ok and wait_sel(pg, "#roLayer:not([hidden]) .ro-docx section.docx", 20000)
+    check("L1 打开参考后左侧编辑区仍显示原文档且可编辑",
+          ok and pg.evaluate("document.getElementById('editor').textContent.indexOf('MD-BODY-编辑层')>=0")
+          and pg.evaluate("document.getElementById('editor').getAttribute('contenteditable')") == "true")
+    ins = pg.evaluate("""() => { const ed=document.getElementById('editor');
+      ed.focus(); const r=document.createRange(); r.selectNodeContents(ed); r.collapse(false);
+      const s=getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.execCommand('insertText', false, '\\nX-REF-PANE-EDIT');
+      return ed.textContent.indexOf('X-REF-PANE-EDIT')>=0; }""")
+    st = ro_button_state(pg)
+    check("L2 参考打开时左栏可继续输入，写入按钮不置灰",
+          ins and st["save"] is False and st["exp"] is False and st["fmtEnabled"] == st["fmtTotal"], str(st))
+    pg.click("#roLive")
+    time.sleep(0.3)
+    check("L3 点「实时预览」看到刚输入的内容，参考条仍保留",
+          pg.evaluate("document.getElementById('roLayer').hidden")
+          and pg.evaluate("document.getElementById('preview').textContent.indexOf('X-REF-PANE-EDIT')>=0")
+          and ro_button_state(pg)["refTabs"] == ["实时预览", "sample.docx"])
+    pg.evaluate("""() => { window.__mdeOpenRefPath(%s); }""" % json.dumps(PDF))
+    okp = wait_sel(pg, "#roLayer:not([hidden]) .ro-pdf-page canvas", 20000)
+    st = ro_button_state(pg)
+    check("L4 再打开 PDF 参考：参考条 3 项且当前显示 PDF",
+          okp and st["refTabs"] == ["实时预览", "sample.docx", "sample.pdf"]
+          and pg.evaluate("document.getElementById('roName').textContent") == "sample.pdf", str(st))
+    pg.evaluate("document.querySelectorAll('#refTabs .ref-tab')[1].click()")
+    okd = wait_sel(pg, "#roBody .ro-docx section.docx", 15000)
+    check("L5 点参考标签从 PDF 切回 docx", okd and pg.evaluate("document.getElementById('roName').textContent") == "sample.docx")
+    pg.evaluate("document.querySelector('#refTabs .ref-tab[aria-current=\"true\"] .ref-x').click()")
+    time.sleep(0.3)
+    check("L6 关闭当前参考 → 自动切到剩余参考",
+          pg.evaluate("document.getElementById('roName').textContent") == "sample.pdf"
+          and ro_button_state(pg)["refTabs"] == ["实时预览", "sample.pdf"])
+    pg.evaluate("document.querySelector('#refTabs .ref-tab[aria-current=\"true\"] .ref-x').click()")
+    time.sleep(0.3)
+    check("L7 关闭最后一个参考 → 回实时预览、参考条隐藏、界面复原",
+          pg.evaluate("document.getElementById('roLayer').hidden")
+          and ro_button_state(pg)["refTabsHidden"] is True
+          and pg.evaluate("getComputedStyle(document.getElementById('preview')).display") != "none")
+    check("L8 预览栏参考切换无 pageerror", len(errs) == 0, str(errs[:2]))
     ctx.close()
 
     b.close()
