@@ -12,6 +12,38 @@
 
 ---
 
+## v3.8.1（2026-12-25）
+
+**本次改动：修复多页签壳内导出 PDF、打印面板与分页预览取不到宿主桥（v3.5.0 起 iframe 内 window.pywebview 为空）**
+
+**现象**
+
+- 微软商店版与安装包版自 v3.5.0 起导出 PDF 弹出「当前环境不能导出 PDF」；打印面板提示「当前环境不支持直接打印（没有宿主打印接口）」；分页预览退回 HTML 预览，页码真值测量缺失。
+
+**根因**
+
+- v3.5.0 起顶层窗口改为 `/shell` 多页签壳，编辑器页运行在同源 iframe；pywebview 6.2.1 只在顶层文档注入 `window.pywebview`（`NavigationCompleted` → `ExecuteScriptAsync`，无子帧注入），iframe 内该对象为 `undefined`。
+- 编辑器 5 处直接读取 `window.pywebview.api`（`pagedTruePass`、`showPagedPreview`、`openPrintPanel`、`ppGo` 点击、`exportPdf`），未走统一入口，宿主桥位于父窗口却取不到。
+- 既有回归在普通浏览器直开 `/shell`（本就无桥），未覆盖「顶层有桥、iframe 内无桥」这一层。
+
+**修法**
+
+- `pyApi()` 增加同源父窗口回退：本窗无 `window.pywebview.api` 时读取 `window.parent.pywebview.api`（要求 `parent !== window`，try/catch 兜底，无桥或跨源返回 `null`）。
+- 5 处裸读统一改为 `pyApi()`；按需探测，不依赖只派发在顶层文档的 `pywebviewready` 事件。
+- `shell.html` 自身监听与关闭按钮读顶层桥，不受影响，未改动。
+
+**测试**
+
+- 新增 `_test_pybridge.py` 17 条全绿：顶层注入桥桩后，验证 `/shell` iframe 内打印面板可用并调用 `list_printers`、导出 PDF 全链路调用父窗口 `pdf_save` 且 toast 成功；无桥对照仍报原提示；顶层 `/` 直开旧路径可用；静态断言裸读仅剩 `pyApi` 一处、5 个消费点统一走 `pyApi()`。
+- 回归 `_test_tabs.py`、`_test_version.py`、`_test_parser_sync.py`、`md-parser.test.cjs` 全部通过。
+
+**说明**
+
+- 仅前端改动，`MD_SERVER_VERSION` 不变；`README.md` 当前版本同步为 v3.8.1（2026-12-25）；`docs/商店更新说明.md` 本次更新换为 v3.8.1 合并段（含 v3.8.0 净变化），v3.8.0 段归档。
+- 已安装的商店版与安装包版需重打并安装后生效。
+
+---
+
 ## v3.8.0（2026-12-24）
 
 **本次改动：预览栏横栏统一管理参考文件的新增、切换与关闭，预览专属控件只在实时预览时出现；「打开」不再接收参考格式**

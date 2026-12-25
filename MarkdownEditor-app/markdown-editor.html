@@ -8522,7 +8522,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
      得到每个标题落在第几页；第二遍带真值重出，页脚与目录印的就是纸上的数。
      拿不到宿主能力（浏览器里打开）就按测量盒估计值出，行为同旧版。 */
   function pagedTruePass(payloadObj, onStage){
-    var api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    var api = pyApi();
     function shoot(){
       return fetch('/api/export-paged', {method:'POST',
         headers:{'Content-Type':'application/json'},
@@ -8580,7 +8580,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       applyView();
     }
     ppUrl = url;
-    var api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    var api = pyApi();
     var abs;
     try { abs = new URL(url, location.href).href; } catch(e){ abs = url; }
     var tag = (url.indexOf('?') >= 0 ? '&' : '?');
@@ -8695,7 +8695,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     m.className = isErr ? 'err' : '';
   }
   function openPrintPanel(){
-    var api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    var api = pyApi();
     var panel = document.getElementById('printPanel');
     var go = document.getElementById('ppGo');
     var sel = document.getElementById('ppPrinter');
@@ -8729,7 +8729,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
   document.getElementById('ppPrint').addEventListener('click', openPrintPanel);
 
   document.getElementById('ppGo').addEventListener('click', function(){
-    var api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    var api = pyApi();
     if (!api || !api.do_print) { ppMsg('当前环境不支持直接打印', true); return; }
     var btn = this;
     if (!ppUrl) { ppMsg('还没有生成分页预览', true); return; }
@@ -8795,7 +8795,7 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
       .then(function(r){ return r.json(); })
       .then(function(j){
         if (!j || !j.ok) return;
-        var api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+        var api = pyApi();
         if (!api || !api.pdf_save){ showToast('当前环境不能导出 PDF'); return; }
         showToast(mirror ? '正在生成镜像 PDF…' : '正在生成 PDF…');
         buildPagedPayload(mirror)
@@ -11248,8 +11248,21 @@ I18N_EN["公式画布：虚线框是空槽，点进去打字"]="Formula canvas: 
     HAS_PY = true;
     try { var a = pyApi(); if (a && a.api_version) a.api_version(); } catch(e) {}
   });
+  /* 宿主桥取法（v3.8.1）：v3.5.0 起顶层窗口是 /shell 多页签壳，编辑器跑在
+     同源 iframe 里。pywebview 只把 window.pywebview 注入顶层文档（EdgeChromium
+     只听顶层 NavigationCompleted → ExecuteScriptAsync 注入，子帧没有），
+     iframe 内直接读 window.pywebview 恒为 undefined。宿主桥实际在父窗口上，
+     本窗没有时同源回退读 parent；浏览器直开（parent 无桥）或跨源仍返回 null。
+     按需探测，不依赖 pywebviewready 事件（该事件只派发在顶层文档）。 */
   function pyApi(){
-    return (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    var a = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    if (a) return a;
+    try {
+      if (window.parent && window.parent !== window &&
+          window.parent.pywebview && window.parent.pywebview.api)
+        return window.parent.pywebview.api;
+    } catch(e) {}
+    return null;
   }
   function pyReady(){
     var a = pyApi();
